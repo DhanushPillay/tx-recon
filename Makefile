@@ -1,4 +1,4 @@
-.PHONY: help up down wait install lock clean format lint typecheck test coverage integration bench accuracy regression regression-full pipeline
+.PHONY: help up down wait install lock clean format lint typecheck test coverage integration bench accuracy regression regression-full pipeline notebook
 
 DATE ?= $(shell python -c "import datetime;print(datetime.date.today())")
 
@@ -35,6 +35,9 @@ regression-full:
 pipeline:
 	python -m src.pipeline --date $(DATE)
 
+notebook:
+	jupyter lab --notebook-dir=notebooks
+
 # uv.lock is the record of the resolved set, so install from it rather than
 # letting a fresh resolve decide what the tests run against.
 lock:
@@ -68,7 +71,7 @@ coverage:
 	pytest tests/ -m "not integration" -n auto --benchmark-disable --cov=src --cov-branch --cov-report=term-missing:skip-covered --cov-report=xml --cov-fail-under=90
 
 wait:
-	python -c "import time,urllib.request;end=time.time()+300\nfor name,url,ok in [('minio','http://localhost:9000/minio/health/live',lambda b:True),('nessie','http://localhost:19120/api/v2/config',lambda b:True),('trino','http://localhost:8080/v1/info',lambda b:b'\"starting\":false' in b)]:\n while True:\n  try:\n   body=urllib.request.urlopen(url,timeout=5).read()\n   assert ok(body),name+' not ready yet';print(name,'ready');break\n  except Exception as e:\n   assert time.time()<end,f'{name} never became ready: {e}';time.sleep(5)"
+	python -c "import time,urllib.request;end=time.time()+300\nfor name,url,ok in [('minio','http://localhost:9000/minio/health/live',lambda b:True),('nessie','http://localhost:19120/api/v2/config',lambda b:True),('trino','http://localhost:8082/v1/info',lambda b:b'\"starting\":false' in b)]:\n while True:\n  try:\n   body=urllib.request.urlopen(url,timeout=5).read()\n   assert ok(body),name+' not ready yet';print(name,'ready');break\n  except Exception as e:\n   assert time.time()<end,f'{name} never became ready: {e}';time.sleep(5)"
 
 integration: wait
 	pytest tests/ -m "integration" --no-cov --benchmark-disable
