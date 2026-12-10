@@ -137,6 +137,32 @@ def test_a_known_version_alongside_an_unknown_one_still_verifies():
     assert r.ok
 
 
+def test_a_v1_digest_presented_under_another_version_key_does_not_verify():
+    """Only the v1 component is compared. A valid v1 digest relabelled v2 must
+    not rescue a wrong v1 digest."""
+    digest = sign(SECRET, NOW, BODY).split("v1=")[1]
+    r = _ok(header=f"t={NOW},v1=deadbeef,v2={digest}")
+    assert r.reason is Reason.BAD_SIGNATURE
+
+
+def test_non_string_header_and_body_return_a_result_not_an_exception():
+    r = _ok(header=12345)
+    assert r.reason is Reason.MALFORMED_HEADER
+    r = _ok(body=12345)
+    assert r.reason is Reason.MALFORMED_HEADER
+
+
+def test_empty_digest_is_malformed_not_bad_signature():
+    r = _ok(header=f"t={NOW},v1=")
+    assert r.reason is Reason.MALFORMED_HEADER
+
+
+def test_duplicate_timestamp_component_is_malformed():
+    good = sign(SECRET, NOW, BODY)
+    r = _ok(header=f"t={NOW},{good}")
+    assert r.reason is Reason.MALFORMED_HEADER
+
+
 def test_a_missing_delivery_id_is_refused():
     r = _ok(delivery_id=None)
     assert r.reason is Reason.MISSING_DELIVERY_ID
