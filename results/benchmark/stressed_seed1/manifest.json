@@ -1,0 +1,58 @@
+{
+  "assumptions": {
+    "evaluator": "offline exact-only reference scorer (src/benchmark/scorer.py)",
+    "truth_source": "generator fee arithmetic (src/benchmark/generator.py), not pipeline code",
+    "wired_legs": "webhook,settlement,bank"
+  },
+  "batch_date": "2025-04-05",
+  "counts_by_expected_status": {
+    "EXCEPTION_CURRENCY_MISMATCH": 24,
+    "EXCEPTION_FEE_MISMATCH": 50,
+    "EXCEPTION_LATE_UNRESOLVED": 20,
+    "EXCEPTION_MISSING_BANK_STATEMENT": 56,
+    "EXCEPTION_MISSING_WEBHOOK": 277,
+    "MATCHED": 1549,
+    "PENDING_RECONCILIATION": 24
+  },
+  "counts_by_fault": {
+    "F10_currency_mismatch": 24,
+    "F11_bank_no_link": 61,
+    "F12_schema_drift": 24,
+    "F1_id_typo": 77,
+    "F2_id_truncation": 48,
+    "F3_missing_webhook": 105,
+    "F4_missing_bank": 56,
+    "F5_late_boundary": 67,
+    "F6_duplicate_redelivery": 63,
+    "F7_split_instalment": 59,
+    "F8_amount_noise": 80,
+    "F9_rate_card_change": 10,
+    "clean": 1326
+  },
+  "fault_probs": {
+    "F10_currency_mismatch": 0.01,
+    "F11_bank_no_link": 0.03,
+    "F12_schema_drift": 0.01,
+    "F1_id_typo": 0.04,
+    "F2_id_truncation": 0.02,
+    "F3_missing_webhook": 0.05,
+    "F4_missing_bank": 0.03,
+    "F5_late_boundary": 0.03,
+    "F6_duplicate_redelivery": 0.04,
+    "F7_split_instalment": 0.03,
+    "F8_amount_noise": 0.04,
+    "F9_rate_card_change": 0.01
+  },
+  "files": [
+    "webhooks.csv",
+    "settlements.csv",
+    "bank_rows.csv",
+    "truth.csv"
+  ],
+  "generator_version": "tx-recon-v2-phase1-1",
+  "n": 2000,
+  "period_start": "2025-03-25",
+  "profile": "stressed",
+  "seed": 1,
+  "tolerance_paise": 1
+}
