@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1640 860" width="1640" height="860" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tx-recon-benchmarks-title tx-recon-benchmarks-desc" id="benchmarks-root">
+  <title id="tx-recon-benchmarks-title">tx-recon benchmarks</title>
+  <desc id="tx-recon-benchmarks-desc">Benchmark results: throughput and latency measured on real card transaction data, 9 Oct 2026.</desc>
+
+  <defs>
+    <style>#benchmarks-root { --paper:  #EBE9E1;
+          --card:   #F7F5EE;
+          --ink:    #111111;
+          --muted:  #44443E;
+          --soft:   #5C5A52;
+          --accent: #F03A17;
+          --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+          --sans: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    #benchmarks-root text { font-family: var(--sans); }
+    #benchmarks-root .mono { font-family: var(--mono); }
+    #benchmarks-root .bg { fill: var(--paper); }
+    #benchmarks-root .card { fill: var(--card); stroke: #BFBAAD; stroke-width: 1; }
+    #benchmarks-root .chip { fill: none; stroke: #BFBAAD; stroke-width: 0.8; }
+    #benchmarks-root .tag { font-family: var(--mono); font-size: 8.6px; letter-spacing: 0.1em; fill: var(--soft); }
+    #benchmarks-root .title { font-family: var(--sans); font-size: 19.5px; font-weight: 600; letter-spacing: -0.01em; fill: var(--ink); }
+    #benchmarks-root .sub { font-family: var(--sans); font-size: 12.5px; fill: var(--muted); }
+    #benchmarks-root .eyebrow { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; fill: var(--soft); }
+    #benchmarks-root .rule { stroke: #C9C5B8; stroke-width: 1; }
+    #benchmarks-root .rowline { stroke: #C9C5B8; stroke-width: 0.8; }
+    #benchmarks-root .hline { stroke: var(--ink); stroke-width: 1; }
+    #benchmarks-root .klabel { font-family: var(--sans); font-size: 13.5px; fill: var(--ink); }
+    #benchmarks-root .kval { font-family: var(--mono); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; fill: var(--accent); }
+    #benchmarks-root .mono { font-family: var(--mono); }
+    #benchmarks-root .th { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; fill: var(--soft); font-weight: 600; }
+    #benchmarks-root .td { font-family: var(--sans); font-size: 14px; fill: var(--ink); }
+    #benchmarks-root .tdnum { font-family: var(--mono); font-size: 14px; font-weight: 600; fill: var(--accent); }
+    #benchmarks-root .note { font-family: var(--sans); font-size: 11px; fill: var(--soft); }
+    #benchmarks-root .foot { font-family: var(--sans); font-size: 11.5px; fill: var(--muted); }</style>
+  </defs>
+
+  <rect class="bg" width="1640" height="860"/>
+
+  <!-- Header -->
+  <rect x="64" y="52" width="16" height="42" fill="#111111"/>
+  <circle cx="93" cy="86" r="13" fill="#F03A17"/>
+  <text class="mono" x="122" y="80" font-size="32" font-weight="700" letter-spacing="-0.01em" fill="#111111">tx-recon</text>
+  <text class="mono" x="124" y="101" font-size="9.6" letter-spacing="0.28em" fill="#5C5A52">EVERY TRANSACTION, ACCOUNTED FOR.</text>
+
+  <text class="mono" x="1576" y="68" text-anchor="end" font-size="9" letter-spacing="0.24em" fill="#5C5A52">BENCHMARKS</text>
+  <text x="1576" y="88" text-anchor="end" font-size="11.5" fill="#44443E">real card data &middot; 9 oct 2026 &middot; single node</text>
+
+  <line class="rule" x1="64" y1="128" x2="1576" y2="128"/>
+
+  <!-- Eyebrow -->
+  <text class="eyebrow" x="64" y="172">HEADLINE RESULTS</text>
+  <line class="rule" x1="64" y1="184" x2="404" y2="184"/>
+
+  <!-- Left card -->
+  <rect class="card" x="64" y="200" width="740" height="440"/>
+  <text class="title" x="88" y="236">Throughput &amp; latency</text>
+  <text class="sub" x="88" y="260">measured on 12.6M real rows</text>
+
+  <!-- KPI rows -->
+  <g>
+    <line class="rowline" x1="88" y1="286" x2="780" y2="286"/>
+    <text class="klabel" x="88" y="312">Iceberg MERGE &middot; 1M rows, 50% update</text>
+    <text class="kval" x="780" y="312" text-anchor="end">11.21s</text>
+
+    <line class="rowline" x1="88" y1="324" x2="780" y2="324"/>
+    <text class="klabel" x="88" y="350">Iceberg MERGE &middot; 5M rows, 50% update</text>
+    <text class="kval" x="780" y="350" text-anchor="end">19.81s</text>
+
+    <line class="rowline" x1="88" y1="362" x2="780" y2="362"/>
+    <text class="klabel" x="88" y="388">Iceberg MERGE &middot; 12M rows, 50% update</text>
+    <text class="kval" x="780" y="388" text-anchor="end">34.32s</text>
+
+    <line class="rowline" x1="88" y1="400" x2="780" y2="400"/>
+    <text class="klabel" x="88" y="426">Validation &middot; 12.9M rows (Polars)</text>
+    <text class="kval" x="780" y="426" text-anchor="end">7.07M r/s</text>
+
+    <line class="rowline" x1="88" y1="438" x2="780" y2="438"/>
+    <text class="klabel" x="88" y="464">Kafka producer &middot; acks=all, lz4</text>
+    <text class="kval" x="780" y="464" text-anchor="end">224,237 msg/s</text>
+
+    <line class="rowline" x1="88" y1="476" x2="780" y2="476"/>
+    <text class="klabel" x="88" y="502">Streaming ingestion &middot; Kafka&#8594;Iceberg</text>
+    <text class="kval" x="780" y="502" text-anchor="end">12,832 r/s</text>
+
+    <line class="rowline" x1="88" y1="514" x2="780" y2="514"/>
+    <text class="klabel" x="88" y="540">End-to-end batch &middot; 12.6M rows</text>
+    <text class="kval" x="780" y="540" text-anchor="end">~5 min</text>
+
+    <line class="rowline" x1="88" y1="552" x2="780" y2="552"/>
+    <text class="klabel" x="88" y="578">Joined match rate</text>
+    <text class="kval" x="780" y="578" text-anchor="end">92.60%</text>
+
+    <line class="rowline" x1="88" y1="590" x2="780" y2="590"/>
+  </g>
+
+  <!-- Right card -->
+  <rect class="card" x="836" y="200" width="740" height="440"/>
+  <text class="title" x="860" y="236">Iceberg MERGE detail</text>
+  <text class="sub" x="860" y="260">median of 4 repeats &middot; 8g driver</text>
+
+  <!-- Table header -->
+  <line class="hline" x1="860" y1="286" x2="1552" y2="286"/>
+  <text class="th" x="860" y="306">SCALE</text>
+  <text class="th" x="960" y="306">UPDATE</text>
+  <text class="th" x="1120" y="306" text-anchor="end">MEDIAN WRITE</text>
+  <text class="th" x="1280" y="306" text-anchor="end">ROWS/SEC</text>
+  <text class="th" x="1552" y="306" text-anchor="end">MATCH RATE</text>
+  <line class="hline" x1="860" y1="316" x2="1552" y2="316"/>
+
+  <!-- Table rows -->
+  <g>
+    <text class="td" x="860" y="344">1M</text>
+    <text class="td" x="960" y="344">10%</text>
+    <text class="tdnum" x="1120" y="344" text-anchor="end">3.09s</text>
+    <text class="tdnum" x="1280" y="344" text-anchor="end">32,362</text>
+    <text class="tdnum" x="1552" y="344" text-anchor="end">94.67%</text>
+    <line class="rowline" x1="860" y1="354" x2="1552" y2="354"/>
+
+    <text class="td" x="860" y="376">1M</text>
+    <text class="td" x="960" y="376">50%</text>
+    <text class="tdnum" x="1120" y="376" text-anchor="end">11.21s</text>
+    <text class="tdnum" x="1280" y="376" text-anchor="end">44,623</text>
+    <text class="tdnum" x="1552" y="376" text-anchor="end">94.66%</text>
+    <line class="rowline" x1="860" y1="386" x2="1552" y2="386"/>
+
+    <text class="td" x="860" y="408">5M</text>
+    <text class="td" x="960" y="408">10%</text>
+    <text class="tdnum" x="1120" y="408" text-anchor="end">12.0s</text>
+    <text class="tdnum" x="1280" y="408" text-anchor="end">41,649</text>
+    <text class="tdnum" x="1552" y="408" text-anchor="end">94.66%</text>
+    <line class="rowline" x1="860" y1="418" x2="1552" y2="418"/>
+
+    <text class="td" x="860" y="440">5M</text>
+    <text class="td" x="960" y="440">50%</text>
+    <text class="tdnum" x="1120" y="440" text-anchor="end">19.81s</text>
+    <text class="tdnum" x="1280" y="440" text-anchor="end">126,199</text>
+    <text class="tdnum" x="1552" y="440" text-anchor="end">94.71%</text>
+    <line class="rowline" x1="860" y1="450" x2="1552" y2="450"/>
+
+    <text class="td" x="860" y="472">12M</text>
+    <text class="td" x="960" y="472">10%</text>
+    <text class="tdnum" x="1120" y="472" text-anchor="end">18.69s</text>
+    <text class="tdnum" x="1280" y="472" text-anchor="end">64,206</text>
+    <text class="tdnum" x="1552" y="472" text-anchor="end">94.69%</text>
+    <line class="rowline" x1="860" y1="482" x2="1552" y2="482"/>
+
+    <text class="td" x="860" y="504">12M</text>
+    <text class="td" x="960" y="504">50%</text>
+    <text class="tdnum" x="1120" y="504" text-anchor="end">34.32s</text>
+    <text class="tdnum" x="1280" y="504" text-anchor="end">174,825</text>
+    <text class="tdnum" x="1552" y="504" text-anchor="end">94.71%</text>
+    <line class="rowline" x1="860" y1="514" x2="1552" y2="514"/>
+  </g>
+
+  <text class="note" x="860" y="540">End-to-end match rate = 87.97% (orphans in denominator). Health gate &#8805; 85%: the fixture injects ~10% exceptions</text>
+  <text class="note" x="860" y="556">by design, so 100% would mean the detector stopped working. Functional correctness is pass/fail on a 41-case answer key.</text>
+
+  <!-- Footer -->
+  <line class="rule" x1="64" y1="690" x2="1576" y2="690"/>
+  <text class="mono" x="64" y="720" font-size="9" letter-spacing="0.16em" fill="#5C5A52">MEASURED ON REAL DATA &middot; 9 OCT 2026 &middot; SOURCE: DOCS/BENCHMARKS.MD</text>
+  <text class="foot" x="64" y="744">Repro: python tests/performance/run_benchmarks.py &middot; per-suite files are gitignored; only baseline_real.json is checked in.</text>
+  <text class="foot" x="64" y="762">Hardware: 28 cores, 15.8GB RAM, Spark 3.5.1, JDK 17, Iceberg 1.11.0, Nessie 0.107.9.</text>
+</svg>

@@ -214,7 +214,7 @@ def test_write_batch_merges_and_dlqs(mocker):
     enriched = MagicMock(name="enriched")
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value.withColumn.return_value = enriched
+    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = enriched
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.select.return_value = invalid
@@ -246,7 +246,7 @@ def test_write_batch_refuses_on_schema_id_drift(mocker):
     batch.select.return_value.distinct.return_value.collect.return_value = [{"schema_id": "999"}]
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
+    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.count.return_value = 0
@@ -271,7 +271,7 @@ def test_write_batch_uses_explicit_columns(mocker):
     batch.cache.return_value = batch
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
+    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.select.return_value = invalid
@@ -373,7 +373,7 @@ def _run_batch(
         ]
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
+    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.count.return_value = 0
@@ -494,7 +494,7 @@ def test_write_batch_merge_failure_propagates(mocker):
     batch.select.return_value.distinct.return_value.collect.return_value = [{"schema_id": "123"}]
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
+    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = MagicMock()
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.count.return_value = 0

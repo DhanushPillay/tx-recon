@@ -102,6 +102,10 @@ def get_spark_session(app_name: str = "TxRecon") -> SparkSession:
         .config("spark.default.parallelism", str(settings.spark_shuffle_partitions))
         .config("spark.hadoop.fs.s3a.committer.name", "directory")
         .config("spark.sql.streaming.checkpoint.compress", "true")
+        # A host-level HADOOP_CONF_DIR can point fs.defaultFS at an HDFS that
+        # is not running (or at MinIO on :9000). Staging CSVs live on local
+        # disk and lakehouse paths are always explicit s3a://, so pin it.
+        .config("spark.hadoop.fs.defaultFS", "file:///")
     )
 
     return spark.getOrCreate()

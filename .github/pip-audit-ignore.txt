@@ -141,3 +141,4 @@ PYSEC-2026-4183 # transitive via the airflow 2.11.2 constraint tree.
 GHSA-27vj-qcqg-25rc # transitive via the airflow 2.11.2 constraint tree.
 GHSA-54p9-h82j-f925 # transitive via the airflow 2.11.2 constraint tree.
 GHSA-g6x2-hccm-hh4m # transitive via the airflow 2.11.2 constraint tree.
+GHSA-xmj3-9gf7-h52w # setuptools in the runner python env, not a project dependency (absent from uv.lock/export).

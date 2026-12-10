@@ -153,9 +153,11 @@ def run_daily(date_str: str | None = None) -> dict:
 
     wap_on = leg_enabled("wap", settings)
     branch = branch_name(batch_date)
-    spark = None
+    # Always bind the (singleton) session locally: reconcile/residual open it
+    # internally anyway, and the finally-block cleanup below needs the handle
+    # even when the WAP leg is off.
+    spark = get_spark_session("pipeline")
     if wap_on:
-        spark = get_spark_session("pipeline")
         enable_wap(spark, settings.webhook_table)
         drop_branch(spark, settings.webhook_table, branch)
         create_branch(spark, settings.webhook_table, branch)
@@ -176,32 +178,29 @@ def run_daily(date_str: str | None = None) -> dict:
                 f"publish gate failed: batch_match_rate {counts.get('batch_match_rate')} "
                 f"< SLO {os.environ.get('MATCH_RATE_SLO', 0.95)}"
             )
-        # Last, once the batch is known good: the mart is a published artifact
-        # that WAP does not branch, so rebuilding it before the gates would
-        # hand a rejected batch to every Trino and Metabase reader.
+        # Publish BEFORE refreshing the mart: the mart is a published artifact
+        # that WAP does not branch, so rebuilding it before the fast-forward
+        # would hand readers branch state while webhooks main still holds the
+        # old batch if the publish then fails.
+        if wap_on:
+            publish_branch(spark, settings.webhook_table, branch, validated=True)
+            published = True
+            drop_branch(spark, settings.webhook_table, branch)
+        # Last, once the batch is known good and (when WAP is on) published.
         logger.info("Step 5/5: refreshing fact_reconciliation and publishing")
-        refresh_mart(spark if wap_on else get_spark_session("pipeline"), settings)
-        published = True
+        refresh_mart(spark, settings)
     finally:
         if wap_on:
             try:
-                if published:
-                    publish_branch(spark, settings.webhook_table, branch, validated=True)
-                    drop_branch(spark, settings.webhook_table, branch)
-                else:
+                if not published:
                     drop_branch(spark, settings.webhook_table, branch)
             except Exception as exc:
                 logger.warning(f"WAP finalize failed: {exc}")
-                if published:
-                    raise
-            use_branch(spark, None)
-        # Last. The residual pass above reads bank_settlements, so the batch
-        # owns that view until every gate has run -- including a gate that raised.
-        # spark is None when the WAP leg is off and no session was ever opened;
-        # without that guard this cleanup raises UnboundLocalError and hides
-        # whatever actually went wrong.
-        if spark is not None:
-            drop_batch_temp_views(spark)
+            finally:
+                use_branch(spark, None)
+        # Last. The residual pass above reads bank_settlements, so the batch owns
+        # that view until every gate has run -- including a gate that raised.
+        drop_batch_temp_views(spark)
     logger.info(f"Pipeline done: {counts}")
     try:
         metrics_path = os.path.join(
@@ -219,6 +218,18 @@ def run_daily(date_str: str | None = None) -> dict:
 
 
 def main() -> dict:
+    # .env is not auto-loaded for os.environ consumers (pydantic reads it for
+    # Settings, but _slo_ok reads os.environ directly). Mirror the file into the
+    # process environment so a configured SLO is honoured without exporting it.
+    env_path = os.path.join(os.getcwd(), ".env")
+    if os.path.exists(env_path):
+        with open(env_path, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                os.environ.setdefault(key.strip(), value.strip())
     parser = argparse.ArgumentParser(
         description="Daily tx-reconciliation pipeline (real data only)"
     )

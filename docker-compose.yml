@@ -53,6 +53,8 @@ services:
     # The Chainguard client image has no shell, so the alias comes from
     # MC_HOST_* and the bucket is a single command. restart: on-failure
     # retries until MinIO answers; buckets are private by default.
+    # MC_HOST embeds the password in a URL, so MINIO_ROOT_PASSWORD must be
+    # URL-safe (no @ : / # ? or whitespace) or mc will misparse the host.
     image: cgr.dev/chainguard/minio-client@sha256:0d96f662c23c9823874b47b6598cd7352edd9037891cba302d8fd3323dad295b
     depends_on:
       minio:
@@ -67,10 +69,20 @@ services:
     container_name: nessie
     security_opt:
       - no-new-privileges:true
+    # Docker creates named volumes root-owned; the Nessie image runs as an
+    # unprivileged user and RocksDB needs to write its LOG there.
+    user: "0:0"
     ports:
       - "127.0.0.1:19120:19120"
     environment:
       - QUARKUS_HTTP_PORT=19120
+      # The default version store is in-memory, so every container restart
+      # erased the catalog while the Iceberg data stayed in MinIO. RocksDB on
+      # a named volume keeps Nessie's commits across `docker compose down`.
+      - NESSIE_VERSION_STORE_TYPE=ROCKSDB
+      - NESSIE_VERSION_STORE_PERSIST_ROCKS_DATABASE_PATH=/var/lib/nessie/rocksdb
+    volumes:
+      - nessie_data:/var/lib/nessie/rocksdb
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:19120/api/v2/config || curl -f http://localhost:19120/api/v1/config || exit 1"]
       interval: 10s
@@ -83,7 +95,7 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8082:8080"
     volumes:
       - ./trino/catalog:/etc/trino/catalog
       - ./trino/config.properties:/etc/trino/config.properties:ro
@@ -124,3 +136,4 @@ volumes:
   minio_data:
   trino_data:
   metabase_data:
+  nessie_data:

@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    project_root: str = os.environ.get("PROJECT_ROOT", os.getcwd())
+    project_root: str = Field(default_factory=lambda: os.environ.get("PROJECT_ROOT", os.getcwd()))
 
     minio_endpoint: str = "http://localhost:9000"
     minio_access_key: str = Field(default="", min_length=0)
@@ -78,16 +78,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _apply_table_prefix(self) -> "Settings":
-        if not self.spark_jar_packages.strip():
-            object.__setattr__(
-                self,
-                "spark_jar_packages",
-                Settings.model_fields["spark_jar_packages"].default,
-            )
+        # An explicitly empty SPARK_JAR_PACKAGES disables managed jars (.env.example);
+        # only an unset variable keeps the class default above.
         if self.table_prefix:
             prefix = self.table_prefix.rstrip(".")
             for attr in ("webhook_table", "dlq_table"):
                 name = getattr(self, attr)
+                if name.startswith(prefix + "."):
+                    continue  # already rewritten (for_local/for_airflow rebuild from a dump)
                 if "." in name:
                     _, rest = name.split(".", 1)
                     object.__setattr__(self, attr, f"{prefix}.{rest}")

@@ -10,6 +10,7 @@ data/*
 .DS_Store
 .agents/
 .coverage
+.coverage.*
 coverage.xml
 *.log
 .env
@@ -31,6 +32,15 @@ logs.txt
 .omo/
 .opencode/
 results*.json
+# Benchmark runs: bulk CSVs are regenerable via scripts.run_benchmark;
+# metrics.json / manifest.json / audit_sample.csv stay trackable.
+results/benchmark/*/webhooks.csv
+results/benchmark/*/settlements.csv
+results/benchmark/*/truth.csv
+results/benchmark/*/bank_rows.csv
+!results/benchmark/*/metrics.json
+!results/benchmark/*/manifest.json
+!results/benchmark/*/audit_sample.csv
 .serena
 .playwright-mcp/
 .tmp/

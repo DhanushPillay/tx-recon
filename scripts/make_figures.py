@@ -17,6 +17,7 @@ import csv
 import json
 from collections import Counter
 from pathlib import Path
+from xml.sax.saxutils import escape as _esc
 
 ROOT = Path(__file__).resolve().parent.parent
 METRICS = ROOT / "data" / "metrics_20260904.json"
@@ -65,7 +66,7 @@ def fig1_match_mix(matched: int, fee: int, late: int) -> str:
     )
     offset = 0.0
     for n, col in segs:
-        frac = n / total
+        frac = n / total if total else 0.0
         dash = frac * circ
         # rotate -90deg: use stroke-dashoffset and transform
         p.append(
@@ -89,7 +90,7 @@ def fig1_match_mix(matched: int, fee: int, late: int) -> str:
     ]
     y = 120
     for name, n, col in labels:
-        pct = 100.0 * n / total
+        pct = 100.0 * n / total if total else 0.0
         p.append(f'<rect x="360" y="{y - 12}" width="14" height="14" fill="{col}"/>')
         p.append(f'<text x="382" y="{y}" font-size="14" fill="{INK}">{name}</text>')
         p.append(
@@ -128,7 +129,7 @@ def _bars(
         )
         p.append(
             f'<text x="{x + bw // 2}" y="{y0 + 20}" font-size="13" '
-            f'fill="{INK}" text-anchor="middle">{name}</text>'
+            f'fill="{INK}" text-anchor="middle">{_esc(name)}</text>'
         )
         x += bw + gap
 
@@ -146,13 +147,14 @@ def fig2_volume(inst_counts: Counter, inst_rupees: dict) -> str:
     )
     y0 = 300
     items_n = sorted(inst_counts.items(), key=lambda kv: -kv[1])
-    max_n = max(inst_counts.values())
+    max_n = max(inst_counts.values(), default=1)
     _bars(p, items_n, 80, y0, 110, 120, 200 / max_n, C_BAR_A, lambda v: f"{int(v):,}")
     p.append(f'<text x="24" y="150" font-size="12" fill="{GREY}">rows</text>')
     # rupees line under
     y = 340
     parts = " · ".join(
-        f"{k}: Rs {v:,.0f}" for k, v in sorted(inst_rupees.items(), key=lambda kv: -kv[1])
+        f"{_esc(str(k))}: Rs {v:,.0f}"
+        for k, v in sorted(inst_rupees.items(), key=lambda kv: -kv[1])
     )
     p.append(f'<text x="24" y="{y}" font-size="13" fill="{INK}">{parts}</text>')
     _footer(p, w, h, "tx-recon · data/samples/real_10k_settlement.csv")
@@ -168,9 +170,10 @@ def fig3_daily(day_counts: Counter, day_rupees: dict) -> str:
         "Daily settlement volume — sample window</text>"
     )
     days = sorted(day_counts)
+    rng = f"{_esc(days[0])} → {_esc(days[-1])}" if days else "no rows"
     p.append(
         f'<text x="24" y="58" font-size="13" fill="{GREY}">'
-        f"{days[0]} → {days[-1]} · {sum(day_counts.values()):,} rows</text>"
+        f"{rng} · {sum(day_counts.values()):,} rows</text>"
     )
     y0 = 300
     items = [(d, day_counts[d]) for d in days]
@@ -181,13 +184,13 @@ def fig3_daily(day_counts: Counter, day_rupees: dict) -> str:
         y0,
         90,
         40,
-        200 / max(day_counts.values()),
+        200 / max(day_counts.values(), default=1),
         C_BAR_B,
         lambda v: f"{int(v):,}",
     )
     p.append(
         f'<text x="24" y="340" font-size="13" fill="{INK}">'
-        + " · ".join(f"{d}: Rs {day_rupees[d]:,.0f}" for d in days)
+        + " · ".join(f"{_esc(d)}: Rs {day_rupees[d]:,.0f}" for d in days)
         + "</text>"
     )
     _footer(p, w, h, "tx-recon · data/samples/real_10k_settlement.csv")
@@ -206,11 +209,11 @@ def fig4_top_merchants(top: list[tuple[str, int]]) -> str:
         f'<text x="24" y="58" font-size="13" fill="{GREY}">'
         "Fee-mismatch table needs reconciled output; this shows where volume sits.</text>"
     )
-    max_n = top[0][1]
+    max_n = top[0][1] if top else 1
     y = 92
     for mid, n in top:
         bw = int(380 * n / max_n)
-        p.append(f'<text x="24" y="{y + 14}" font-size="13" fill="{INK}">{mid}</text>')
+        p.append(f'<text x="24" y="{y + 14}" font-size="13" fill="{INK}">{_esc(str(mid))}</text>')
         p.append(f'<rect x="120" y="{y}" width="{bw}" height="20" fill="{C_BAR_A}"/>')
         p.append(f'<text x="{130 + bw}" y="{y + 15}" font-size="13" fill="{INK}">{n}</text>')
         y += 30
@@ -253,7 +256,9 @@ def main() -> None:
         fig4_top_merchants(merch.most_common(10)), encoding="utf-8"
     )
     total = matched + fee + late
-    print(f"mix {matched}/{fee}/{late} on {total} ({100.0 * matched / total:.2f}% matched)")
+    print(
+        f"mix {matched}/{fee}/{late} on {total} ({100.0 * matched / total if total else 0:.2f}% matched)"
+    )
     print(f"instruments {dict(inst_counts)}")
     print(f"wrote 4 SVGs -> {OUT}")
 

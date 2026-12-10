@@ -44,7 +44,7 @@ jobs:
           # uv.lock is the record of the resolved set, so gate it. Run
           # `uv lock` locally to refresh. uv itself is pinned because an
           # unpinned resolver silently changes what "frozen" means.
-          pip install uv==0.13.3
+          pip install uv==0.13.4
           uv lock --check
 
       - name: Install dependencies from the lock
@@ -96,10 +96,16 @@ jobs:
           pip-audit --desc \
             $(grep -v '^#' .github/pip-audit-ignore.txt | sed 's/#.*//' | sed 's/[[:space:]]*$//' | grep -v '^$' | sed 's/^/--ignore-vuln /' | xargs)
 
+      # The gitleaks GitHub Action is now license-gated (GITLEAKS_LICENSE
+      # secret); run the same scanner version as .pre-commit-config.yaml
+      # directly from its container image instead.
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo" \
+            --entrypoint sh ghcr.io/gitleaks/gitleaks:v8.24.3 -c \
+            "git config --global --add safe.directory /repo && \
+             gitleaks detect --source=/repo --redact --no-banner"
 
       - name: Run accuracy gate (sealed harness)
         env:
@@ -206,7 +212,7 @@ jobs:
           # Trino is slow to boot (~2-4 min); /v1/info 200 = coordinator ready
           ready=0
           for i in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/v1/info || true)
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/v1/info || true)
             if [ "$code" = "200" ]; then ready=1; break; fi
             sleep 5
           done
@@ -230,6 +236,15 @@ jobs:
       # Dockerfile ships an image that cannot run the pipeline.
       - name: Build Airflow image
         run: docker build -f Dockerfile.airflow -t tx-recon-airflow:ci .
+      # A built image whose DAG fails to import is still a broken scheduler:
+      # parse the DAG folder and fail on any import error.
+      - name: Import DAGs
+        run: >
+          docker run --rm --entrypoint python tx-recon-airflow:ci -c
+          "from airflow.models import DagBag;
+          b = DagBag(dag_folder='/opt/airflow/dags', include_examples=False);
+          print('dags:', sorted(b.dags));
+          assert not b.import_errors, b.import_errors"
 
   mutation-nightly:
     runs-on: ubuntu-latest
@@ -251,7 +266,7 @@ jobs:
           # Same lock-driven install as test-and-lint. Mutation results only
           # mean something against the dependency set the tests pass on, so
           # this job used to install differently from the one that runs them.
-          pip install uv==0.13.3
+          pip install uv==0.13.4
           uv lock --check
           uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/ci-requirements.txt"
           pip install -r "$RUNNER_TEMP/ci-requirements.txt"

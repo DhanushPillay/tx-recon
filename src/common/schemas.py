@@ -63,6 +63,9 @@ WEBHOOK_AVRO_SCHEMA_DICT = {
         {"name": "gateway_status", "type": "string"},
         {"name": "timestamp_utc", "type": "string"},
         {"name": "merchant_id", "type": "string"},
+        # Optional so an older producer that predates the column still
+        # decodes; new producers send it and the dashboard groups by it.
+        {"name": "instrument_type", "type": ["null", "string"], "default": None},
         {"name": "processing_run_id", "type": ["null", "string"], "default": None},
         # Null means the gateway did not declare one. Left null rather than
         # defaulted to INR: a default is an assumption about money, and it made

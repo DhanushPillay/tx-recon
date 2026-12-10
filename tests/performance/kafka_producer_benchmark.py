@@ -29,7 +29,9 @@ def load_replay_events(csv_path, count):
     import pandas as pd
 
     df = pd.read_csv(
-        csv_path, usecols=["transaction_id", "amount_paise", "merchant_id"], nrows=count
+        csv_path,
+        usecols=["transaction_id", "amount_paise", "merchant_id", "day", "instrument_type"],
+        nrows=count,
     )
     rows = df.to_dict(orient="records")
     if not rows:
@@ -39,12 +41,16 @@ def load_replay_events(csv_path, count):
     def _next(_record_size=None):
         r = rows[state["i"] % len(rows)]
         state["i"] += 1
+        day = str(r["day"])[:10] if r.get("day") else ""
         return {
             "transaction_id": str(r["transaction_id"]),
             "amount_paise": int(r["amount_paise"]),
             "gateway_status": "SUCCESS",
-            "timestamp_utc": datetime.now(UTC).isoformat(),
+            # The event date drives the fee-rate lookup and the dashboard
+            # trend. Using now() made every replayed row look like one batch.
+            "timestamp_utc": f"{day}T00:00:00" if day else datetime.now(UTC).isoformat(),
             "merchant_id": str(r["merchant_id"]),
+            "instrument_type": str(r["instrument_type"]) if r.get("instrument_type") else None,
         }
 
     _next.replay_rows = len(rows)

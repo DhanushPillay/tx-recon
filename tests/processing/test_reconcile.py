@@ -131,6 +131,20 @@ def test_run_reconciliation_slo_breach_raises_strict(monkeypatch):
         )
 
 
+def test_late_sla_update_does_not_alias_target_columns():
+    sql_log = []
+    _run_with_collects(
+        batch_collect=[{"st": "MATCHED", "n": 4}],
+        table_collect=[{"reconciliation_status": "MATCHED", "n": 4}],
+        late_n=4,
+        sql_log=sql_log,
+    )
+    updates = [sql for sql in sql_log if sql.startswith("UPDATE nessie.db.webhooks")]
+    assert updates
+    assert "t.timestamp_utc" not in updates[0]
+    assert "timestamp_utc" in updates[0]
+
+
 def test_fee_case_sql_matches_fee_engine():
     engine = FeeEngine()
     fee_sql, gst_sql = build_fee_case_sql(engine)

@@ -74,12 +74,22 @@ resource "aws_s3_bucket_lifecycle_configuration" "lakehouse" {
       days = 7
     }
   }
+  rule {
+    id     = "abort-incomplete-uploads"
+    status = "Enabled"
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
 }
 
-# Iceberg catalog: Nessie 'db' -> Glue database. Spark SQL needs no changes;
-# TABLE_PREFIX=glue rewrites nessie.db.* to glue.db.* (see src/common/settings.py).
+# Iceberg catalog: Nessie 'db' -> Glue database per env. The database name is
+# env-scoped because separate envs in one account would otherwise collide on
+# a shared "db". Job env must point at it explicitly, e.g.
+# WEBHOOK_TABLE=glue.<env>_db.webhooks (TABLE_PREFIX only swaps the catalog).
 resource "aws_glue_catalog_database" "recon" {
-  name = "db"
+  name = "${var.env}_db"
 }
 
 # Least-privilege skeleton for the Spark/EMR job role: S3 warehouse + Glue
@@ -134,6 +144,6 @@ resource "aws_cloudwatch_log_group" "recon" {
 # never env-vars. Consumed via *_FILE settings (see src/common/settings.py).
 resource "aws_secretsmanager_secret" "recon" {
   name                    = "${var.project}/recon/${var.env}"
-  recovery_window_in_days = 0 # bench-day stacks delete immediately; prod uses 30
+  recovery_window_in_days = var.env == "prod" ? 30 : 0 # bench-day stacks delete immediately; prod keeps a recovery window
   tags                    = { Environment = var.env }
 }

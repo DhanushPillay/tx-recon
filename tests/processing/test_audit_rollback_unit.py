@@ -84,7 +84,7 @@ def test_delete_without_reason_fails_before_purge():
         pytest.raises(ValueError, match="--reason"),
     ):
         _replay_main(["--delete", "--approved-by", "alice"], spark)
-    assert spark.sql.call_count == 4  # no purge MERGE issued
+    assert spark.sql.call_count == 0  # maker-checker precedes every write, insert included
     j.assert_not_called()
 
 
@@ -97,7 +97,7 @@ def test_delete_without_approver_fails_before_purge():
         pytest.raises(ValueError, match="--approved-by"),
     ):
         _replay_main(["--delete", "--reason", "T-1"], spark)
-    assert spark.sql.call_count == 4
+    assert spark.sql.call_count == 0  # maker-checker precedes every write, insert included
     j.assert_not_called()
 
 

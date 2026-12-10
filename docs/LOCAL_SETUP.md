@@ -31,6 +31,7 @@ How to run tx-recon on your machine.
 | `make bench` | the four real-data benchmark suites |
 | `make regression-full` | gate kafka, latency and iceberg too; run `make bench` first |
 | `make figures` | regenerate the four paper figures in `docs/fig/` from the archived 10k sample |
+| `make notebook` | open JupyterLab in `notebooks/` |
 | `make clean` | remove `__pycache__` and `.pyc` |
 | `make help` | the list above |
 
@@ -165,7 +166,7 @@ Full benchmark details: [BENCHMARKS.md](BENCHMARKS.md).
 Once the pipeline has run, you can query the Iceberg tables via Trino:
 
 ```sql
--- Via Metabase (http://localhost:3001) or Trino directly (http://localhost:8080)
+-- Via Metabase (http://localhost:3001) or Trino directly (http://localhost:8082)
 SELECT reconciliation_status, COUNT(*)
 FROM nessie.db.webhooks
 GROUP BY reconciliation_status;

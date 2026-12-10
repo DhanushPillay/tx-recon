@@ -1,9 +1,10 @@
 """Replay DLQ rows back into webhooks after fixing upstream data.
 
-Usage: python scripts/replay_dlq.py [--delete --reason TICKET-1 --approved-by name]
-Read-only by default: reports replayable count without writing.
---delete purges replayed DLQ rows and requires --reason + --approved-by
-(maker-checker); the purge is recorded in data/corrections.jsonl.
+Usage: python scripts/replay_dlq.py [--apply] [--delete --reason TICKET-1 --approved-by name]
+Read-only by default: reports replayable count without writing. --apply
+performs the replay INSERT. --delete implies --apply, purges replayed DLQ
+rows, and requires --reason + --approved-by (maker-checker), validated BEFORE
+any write; the purge is recorded in data/corrections.jsonl.
 """
 
 import argparse
@@ -28,10 +29,23 @@ def _status_list() -> str:
 
 def main() -> dict:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--delete", action="store_true", help="delete replayed rows from DLQ")
+    ap.add_argument(
+        "--delete", action="store_true", help="delete replayed rows from DLQ (implies --apply)"
+    )
+    ap.add_argument(
+        "--apply", action="store_true", help="perform the replay INSERT (default: report only)"
+    )
     ap.add_argument("--reason", default="", help="ticket/cause (required with --delete)")
     ap.add_argument("--approved-by", default="", help="second approver (required with --delete)")
     args = ap.parse_args()
+
+    # Maker-checker validated before ANY write, so a refused purge cannot
+    # leave replayed rows behind with no journal record.
+    if args.delete:
+        if not (args.reason or "").strip():
+            raise ValueError("--delete requires --reason (ticket/cause)")
+        if not (args.approved_by or "").strip():
+            raise ValueError("--delete requires --approved-by (second pair of eyes)")
 
     settings = get_settings()
     spark = get_spark_session("ReplayDLQ")
@@ -46,7 +60,7 @@ def main() -> dict:
         # Reversals now belong to ingestion, not the DLQ, so anything still sitting
         # here with a reversal status predates that split and is reported rather
         # than replayed: re-emitting it would park a row nothing can reconcile.
-        f"AND (amount_paise > 0 OR UPPER(TRIM(gateway_status)) NOT IN ({_status_list()}))"
+        f"AND amount_paise IS NOT NULL AND (amount_paise > 0 OR UPPER(TRIM(gateway_status)) NOT IN ({_status_list()}))"
     )
     n = replayable.count()
     stranded = spark.sql(
@@ -63,6 +77,14 @@ def main() -> dict:
     logger.info(f"DLQ replayable rows: {n}")
     if n == 0:
         return {"replayable": 0, "inserted": 0, "reversal_stranded": int(stranded or 0)}
+    if not (args.apply or args.delete):
+        logger.info("Report-only run: pass --apply to replay, --delete to replay and purge.")
+        return {
+            "replayable": n,
+            "inserted": 0,
+            "deleted": False,
+            "reversal_stranded": int(stranded or 0),
+        }
 
     from src.validation.pan_guard import count_spark_pan_hits
 
@@ -90,11 +112,6 @@ def main() -> dict:
         f"Replayed {inserted} rows into {target} ({n} replayable, {already} already present)"
     )
     if args.delete:
-        # Validate BEFORE the purge, or rows are gone with no journal record.
-        if not (args.reason or "").strip():
-            raise ValueError("--delete requires --reason (ticket/cause)")
-        if not (args.approved_by or "").strip():
-            raise ValueError("--delete requires --approved-by (second pair of eyes)")
         spark.sql(
             f"MERGE INTO {dlq} t USING dlq_replay s "
             "ON t.transaction_id = s.transaction_id "
@@ -106,7 +123,7 @@ def main() -> dict:
             "dlq_purge",
             args.reason,
             args.approved_by,
-            {"rows": n, "table": dlq},
+            {"rows": max(0, int(inserted or 0)), "table": dlq},
         )
         logger.info("Deleted replayed rows from DLQ")
     return {

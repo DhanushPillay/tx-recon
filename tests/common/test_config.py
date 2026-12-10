@@ -36,10 +36,11 @@ def test_no_table_prefix_keeps_local_tables(monkeypatch):
     assert s.webhook_table == "nessie.db.webhooks"
 
 
-def test_empty_jar_packages_falls_back_to_default(monkeypatch):
+def test_empty_jar_packages_disables_jars(monkeypatch):
+    # .env.example documents empty SPARK_JAR_PACKAGES as "disable managed jars"
     monkeypatch.setenv("SPARK_JAR_PACKAGES", "")
     s = Settings()
-    assert "org.apache.iceberg" in s.spark_jar_packages
+    assert s.spark_jar_packages == ""
 
 
 @patch("src.common.config.SparkSession")
