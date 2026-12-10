@@ -385,6 +385,12 @@ def _settlement_source(data_dir: str, date_str: str | None) -> tuple[str, list[s
         pattern = os.path.join(data_dir, "curated_settlement_*.csv")
         return pattern.replace("\\", "/"), curated_files
     pattern = os.path.join(data_dir, "settlement_*.csv")
+    if os.environ.get("ALLOW_UNVALIDATED_SETTLEMENT", "") not in {"1", "true", "TRUE"}:
+        raise FileNotFoundError(
+            "no curated settlement files and ALLOW_UNVALIDATED_SETTLEMENT is not set: "
+            "refusing to merge the raw drop unvalidated. Run "
+            "validate_latest_settlement first, or set ALLOW_UNVALIDATED_SETTLEMENT=1."
+        )
     return pattern.replace("\\", "/"), sorted(glob.glob(pattern))
 
 
@@ -762,13 +768,17 @@ def run_reconciliation(date_str: str | None = None) -> dict[str, int | float]:
             f"({_unresolved_in}) AND {webhook_date_sql('t.timestamp_utc')} "
             f"< date_sub(current_date(), {int(_global_days)})"
         )
+        _late_update_pred = (
+            f"({_unresolved_in}) AND {webhook_date_sql('timestamp_utc')} "
+            f"< date_sub(current_date(), {int(_global_days)})"
+        )
         _late_n = spark.sql(f"SELECT COUNT(*) AS n FROM {table} t WHERE {_late_pred}").collect()[0][
             "n"
         ]
         if _late_n:
             spark.sql(
                 f"UPDATE {table} SET reconciliation_status = '{EXCEPTION_LATE_UNRESOLVED}' "
-                f"WHERE {_late_pred}"
+                f"WHERE {_late_update_pred}"
             )
             logger.warning(
                 "late-SLA: %d unresolved rows past %d days -> %s",
@@ -783,12 +793,17 @@ def run_reconciliation(date_str: str | None = None) -> dict[str, int | float]:
             if p != "None"
         )
         _lag_case = f"CASE s.provider {_lag_whens} ELSE 2 END" if _lag_whens else "2"
+        # Missing-webhook placeholders carry timestamp_utc == settlement_date (see the
+        # INSERT in the MERGE below), so diffing against t.timestamp_utc would always
+        # be 0 and every missing webhook would count as "within lag". The window is
+        # measured from the settlement date to the batch date instead: a settlement
+        # this recent may still get its webhook; an older one is truly missing.
         counts["missing_within_lag"] = int(
             spark.sql(
                 f"SELECT COUNT(*) AS n FROM {table} t "
                 f"JOIN bank_settlements s ON s.transaction_id = t.transaction_id "
                 f"WHERE t.reconciliation_status = '{EXCEPTION_MISSING_WEBHOOK}' "
-                f"AND DATEDIFF(s.settlement_date, {webhook_date_sql('t.timestamp_utc')}) "
+                f"AND DATEDIFF(to_date({_sql_str(date_str)}), to_date(s.settlement_date)) "
                 f"BETWEEN 0 AND ({_lag_case})"
             ).collect()[0]["n"]
             or 0
@@ -1184,4 +1199,9 @@ def maintain_tables(
 
 
 if __name__ == "__main__":
-    run_reconciliation()
+    import argparse
+
+    _ap = argparse.ArgumentParser(description="Run reconciliation MERGE for one batch date")
+    _ap.add_argument("--date", required=True, help="Settlement date YYYY-MM-DD")
+    _args = _ap.parse_args()
+    print(run_reconciliation(date_str=_args.date))
