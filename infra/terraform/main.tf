@@ -75,8 +75,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "lakehouse" {
     }
   }
   rule {
-    id     = "abort-incomplete-uploads"
-    status = "Enabled"
+    id                                     = "abort-incomplete-uploads"
+    status                                 = "Enabled"
     abort_incomplete_multipart_upload_days = 7
   }
 }
