@@ -1,0 +1,89 @@
+{
+  "config": {
+    "batch_date": "2025-04-05",
+    "n": 2000,
+    "profile": "stressed",
+    "seed": 1,
+    "tolerance_paise": 1
+  },
+  "evaluator": "offline_exact_reference",
+  "f1": 1.0,
+  "false_match_rate_over_predicted": 0.0,
+  "false_promotion_rate_over_truth_nonmatched": 0.0,
+  "false_promotions": 0,
+  "fn": 0,
+  "fp": 0,
+  "n": 2000,
+  "per_fault": {
+    "F10_currency_mismatch": {
+      "correct": 24,
+      "n": 24,
+      "recall": 1.0
+    },
+    "F11_bank_no_link": {
+      "correct": 61,
+      "n": 61,
+      "recall": 1.0
+    },
+    "F12_schema_drift": {
+      "correct": 24,
+      "n": 24,
+      "recall": 1.0
+    },
+    "F1_id_typo": {
+      "correct": 77,
+      "n": 77,
+      "recall": 1.0
+    },
+    "F2_id_truncation": {
+      "correct": 48,
+      "n": 48,
+      "recall": 1.0
+    },
+    "F3_missing_webhook": {
+      "correct": 105,
+      "n": 105,
+      "recall": 1.0
+    },
+    "F4_missing_bank": {
+      "correct": 56,
+      "n": 56,
+      "recall": 1.0
+    },
+    "F5_late_boundary": {
+      "correct": 67,
+      "n": 67,
+      "recall": 1.0
+    },
+    "F6_duplicate_redelivery": {
+      "correct": 63,
+      "n": 63,
+      "recall": 1.0
+    },
+    "F7_split_instalment": {
+      "correct": 59,
+      "n": 59,
+      "recall": 1.0
+    },
+    "F8_amount_noise": {
+      "correct": 80,
+      "n": 80,
+      "recall": 1.0
+    },
+    "F9_rate_card_change": {
+      "correct": 10,
+      "n": 10,
+      "recall": 1.0
+    },
+    "clean": {
+      "correct": 1326,
+      "n": 1326,
+      "recall": 1.0
+    }
+  },
+  "precision": 1.0,
+  "recall": 1.0,
+  "review_rate": 0.2255,
+  "tn": 451,
+  "tp": 1549
+}
