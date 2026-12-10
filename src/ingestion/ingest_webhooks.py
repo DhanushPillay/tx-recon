@@ -423,7 +423,12 @@ def ensure_webhook_table(spark, table: str) -> None:
             instrument_type string,
             duplicate_mutation_count bigint,
             last_duplicate_at timestamp,
-            currency string
+            currency string,
+            provider string,
+            utr string,
+            match_method string,
+            match_score double,
+            score_margin double
         ) USING iceberg
         PARTITIONED BY (bucket(16, transaction_id))
         TBLPROPERTIES (
@@ -446,6 +451,11 @@ def ensure_webhook_table(spark, table: str) -> None:
         "duplicate_mutation_count bigint",
         "last_duplicate_at timestamp",
         "currency string",
+        "provider string",
+        "utr string",
+        "match_method string",
+        "match_score double",
+        "score_margin double",
     ):
         if column.split(" ", 1)[0] not in existing:
             spark.sql(f"ALTER TABLE {table} ADD COLUMN {column}")

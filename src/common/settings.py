@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     dlq_table: str = "nessie.db.webhooks_dlq"
     maintain_after_merge: bool = True
     wired_legs: str = ""
+    # Promotion matcher kill-switch (default off: exact-only behaviour).
+    # PROMOTION_MATCHER_TAU / PROMOTION_MATCHER_MARGIN are deliberately not
+    # pydantic fields: pipeline reads them from the environment with
+    # fallback-to-default, like MATCH_RATE_SLO, so a malformed value there
+    # can never crash Settings construction.
+    promotion_matcher_enabled: bool = False
     table_prefix: str = ""
 
     fee_rate_config: str = "config/fee_rates.yaml"

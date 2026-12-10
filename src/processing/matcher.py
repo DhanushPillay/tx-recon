@@ -46,6 +46,7 @@ units are not a plausible pair to queue. Other non-auto tops at or above
 candidate rows are absent from the result; callers treat absence as ``none``.
 """
 
+import math
 import re
 from dataclasses import dataclass
 
@@ -250,6 +251,84 @@ def candidate_pairs_sql(
         FROM featured
         WHERE ABS(residual_paise_best) <= {wide}
     """
+
+
+# Candidate feature columns, in candidate_pairs_sql output order (ids excluded).
+LOGISTIC_FEATURES: tuple[str, ...] = (
+    "residual_paise_best",
+    "residual_bps_best",
+    "cards_within_tolerance",
+    "date_delta_days",
+    "id_similarity",
+    "utr_suffix_match",
+    "instrument_match",
+    "currency_match",
+)
+
+
+def _finite_float(value: object, name: str) -> float:
+    try:
+        out = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite number: {value!r}") from exc
+    if not math.isfinite(out):
+        raise ValueError(f"{name} must be a finite number: {value!r}")
+    return out
+
+
+def logistic_score_sql(coeffs: dict) -> str:
+    """Spark SQL expression for the frozen logistic scorer (no MLlib).
+
+    ``coeffs`` mirrors configs/matcher_logistic.json: ``intercept``,
+    ``coefficients``/``means``/``stds`` keyed by feature, and ``feature_order``.
+    Features are referenced as bare columns (a candidate_pairs_sql SELECT),
+    standardized as ``(x - mean) / std``; a NULL feature coalesces to its
+    training mean (a neutral 0 after standardization). The sigmoid is the
+    branch-stable form, so extreme linear predictors saturate to 0/1 instead
+    of overflowing EXP. Feature names must be plain identifiers and every
+    number finite, so nothing unvalidated reaches the SQL text. This only
+    produces a score: decide()'s hard guards still gate any auto promotion.
+    """
+    coefficients = coeffs.get("coefficients")
+    if not isinstance(coefficients, dict) or not coefficients:
+        raise ValueError("coeffs must carry a non-empty 'coefficients' mapping")
+    means = coeffs.get("means") or {}
+    stds = coeffs.get("stds") or {}
+    if not isinstance(means, dict) or not isinstance(stds, dict):
+        raise ValueError("'means' and 'stds' must be mappings keyed by feature")
+    order = coeffs.get("feature_order")
+    if order is None:
+        features = [f for f in LOGISTIC_FEATURES if f in coefficients] + [
+            str(f) for f in coefficients if f not in LOGISTIC_FEATURES
+        ]
+    elif isinstance(order, (list, tuple)) and order:
+        features = [str(f) for f in order]
+    else:
+        raise ValueError("'feature_order' must be a non-empty sequence when present")
+    intercept = _finite_float(coeffs.get("intercept", 0.0), "intercept")
+    terms: list[str] = []
+    seen: set[str] = set()
+    for feat in features:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", feat):
+            raise ValueError(f"bad feature column (want plain identifier): {feat!r}")
+        if feat in seen:
+            raise ValueError(f"duplicate feature in feature_order: {feat!r}")
+        seen.add(feat)
+        if feat not in coefficients:
+            raise ValueError(f"missing coefficient for feature {feat!r}")
+        coef = _finite_float(coefficients[feat], f"coefficient for {feat!r}")
+        mean = _finite_float(means.get(feat, 0.0), f"mean for {feat!r}")
+        std = _finite_float(stds.get(feat, 1.0), f"std for {feat!r}")
+        if std <= 0:
+            raise ValueError(f"std for {feat!r} must be > 0: {std!r}")
+        terms.append(
+            f"({coef!r} * ((COALESCE(CAST({feat} AS DOUBLE), {mean!r}) - {mean!r}) / {std!r}))"
+        )
+    linear = " + ".join([repr(intercept), *terms])
+    return (
+        f"CASE WHEN ({linear}) >= 0.0 THEN 1.0 / (1.0 + EXP(-({linear}))) "
+        f"ELSE EXP({linear}) / (1.0 + EXP({linear})) END"
+    )
 
 
 def _clamp01(x: float) -> float:
