@@ -34,6 +34,12 @@ _WEBHOOK_COLS = [
     "ingested_at",
     "instrument_type",
     "currency",
+    # promotion provenance (added by matcher wiring); writers must supply values
+    "provider",
+    "utr",
+    "match_method",
+    "match_score",
+    "score_margin",
 ]
 _DLQ_COLS = [
     "transaction_id",
@@ -312,6 +318,11 @@ def run_ingestion():
             v.withColumn("reconciliation_status", _ingest_status_column())
             .withColumn("bank_ref_id", lit(None).cast("string"))
             .withColumn("ingested_at", current_timestamp())
+            .withColumn("provider", lit(None).cast("string"))
+            .withColumn("utr", lit(None).cast("string"))
+            .withColumn("match_method", lit(None).cast("string"))
+            .withColumn("match_score", lit(None).cast("double"))
+            .withColumn("score_margin", lit(None).cast("double"))
         )
         v.createOrReplaceTempView("batch_valid")
         _cols = ", ".join(_WEBHOOK_COLS)
