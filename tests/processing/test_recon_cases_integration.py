@@ -111,14 +111,14 @@ def batch():
         f"('{w['id']}', CAST({_lit(w['amount_paise'])} AS BIGINT), '{w['gateway_status']}', "
         f"'{w['timestamp_utc']}', {_lit(w['merchant_id'])}, 'recon-cases', "
         f"'{_ingestion_status(w)}', NULL, {_lit(w['instrument_type'])}, "
-        f"{_lit(w['currency'])}, current_timestamp(), NULL, NULL)"
+        f"{_lit(w['currency'])}, current_timestamp(), NULL, NULL, NULL, NULL, NULL, CAST(NULL AS DOUBLE), CAST(NULL AS DOUBLE))"
         for w in _fx()["webhooks"]
     )
     spark.sql(
         f"INSERT INTO {settings.webhook_table} ("
         "transaction_id, amount_paise, gateway_status, timestamp_utc, merchant_id, "
         "processing_run_id, reconciliation_status, bank_ref_id, instrument_type, "
-        f"currency, ingested_at, duplicate_mutation_count, last_duplicate_at) VALUES {values}"
+        f"currency, ingested_at, duplicate_mutation_count, last_duplicate_at, provider, utr, match_method, match_score, score_margin) VALUES {values}"
     )
 
     data_dir = os.path.join(settings.project_root, "data")
