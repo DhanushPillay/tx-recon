@@ -1,0 +1,263 @@
+{
+  "coefficients": {
+    "cards_within_tolerance": 1.0776692605875346,
+    "currency_match": 0.0,
+    "date_delta_days": -0.5859474161270128,
+    "id_similarity": 1.212481910011328,
+    "instrument_match": 0.6767578507026126,
+    "residual_bps_best": -0.00397208030940284,
+    "residual_paise_best": -0.0650187304251915,
+    "utr_suffix_match": 1.4213541458531027
+  },
+  "dev": {
+    "candidate_rows": 40578,
+    "expected_calibration_error": 0.014272992125451214,
+    "metrics_at_frozen_thresholds": {
+      "auto_promotions": 18420,
+      "decisions": {
+        "auto": 18420,
+        "none": 320,
+        "review": 907
+      },
+      "false_match_rate_over_predicted": 0.0,
+      "false_promotion_rate_over_truth_nonmatched_candidates": 0.0,
+      "fn_promotable_settlements": 907,
+      "fp": 0,
+      "margin_delta": 0.5,
+      "negative_candidate_rows": 21078,
+      "positive_candidate_rows": 19500,
+      "precision": 1.0,
+      "promotable_by_fault": {
+        "F11_bank_no_link": 111,
+        "F1_id_typo": 42,
+        "F2_id_truncation": 20,
+        "F4_missing_bank": 117,
+        "F6_duplicate_redelivery": 173,
+        "F7_split_instalment": 114,
+        "F8_amount_noise": 104,
+        "F9_rate_card_change": 30,
+        "clean": 18616
+      },
+      "promotable_settlements": 19327,
+      "recall": 0.9530708335489212,
+      "recall_by_fault": {
+        "F11_bank_no_link": 0.990990990990991,
+        "F1_id_typo": 1.0,
+        "F2_id_truncation": 1.0,
+        "F4_missing_bank": 0.9487179487179487,
+        "F6_duplicate_redelivery": 0.0,
+        "F7_split_instalment": 0.9824561403508771,
+        "F8_amount_noise": 0.8173076923076923,
+        "F9_rate_card_change": 0.0,
+        "clean": 0.9636871508379888
+      },
+      "tau_auto": 0.8598819541038234,
+      "tn_negative_candidates": 21078,
+      "tp": 18420,
+      "tp_by_fault": {
+        "F11_bank_no_link": 110,
+        "F1_id_typo": 42,
+        "F2_id_truncation": 20,
+        "F4_missing_bank": 111,
+        "F7_split_instalment": 112,
+        "F8_amount_noise": 85,
+        "clean": 17940
+      }
+    },
+    "n_per_seed": 20000,
+    "positive_candidate_rows": 19500,
+    "profile": "realistic",
+    "reliability_bins": [
+      {
+        "bin_end": 0.1,
+        "bin_start": 0.0,
+        "mean_predicted": 0.013058396733539878,
+        "n": 20986,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin_end": 0.2,
+        "bin_start": 0.1,
+        "mean_predicted": 0.12753553279961483,
+        "n": 86,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin_end": 0.3,
+        "bin_start": 0.2,
+        "mean_predicted": null,
+        "n": 0,
+        "observed_positive_rate": null
+      },
+      {
+        "bin_end": 0.4,
+        "bin_start": 0.3,
+        "mean_predicted": 0.30475033178612737,
+        "n": 2,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin_end": 0.5,
+        "bin_start": 0.4,
+        "mean_predicted": 0.44959137783023007,
+        "n": 4,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin_end": 0.6,
+        "bin_start": 0.5,
+        "mean_predicted": 0.5673687211748298,
+        "n": 2,
+        "observed_positive_rate": 1.0
+      },
+      {
+        "bin_end": 0.7,
+        "bin_start": 0.6,
+        "mean_predicted": null,
+        "n": 0,
+        "observed_positive_rate": null
+      },
+      {
+        "bin_end": 0.8,
+        "bin_start": 0.7,
+        "mean_predicted": 0.7143075510658046,
+        "n": 5,
+        "observed_positive_rate": 1.0
+      },
+      {
+        "bin_end": 0.9,
+        "bin_start": 0.8,
+        "mean_predicted": 0.8716049875764298,
+        "n": 21,
+        "observed_positive_rate": 1.0
+      },
+      {
+        "bin_end": 1.0,
+        "bin_start": 0.9,
+        "mean_predicted": 0.9852732118653649,
+        "n": 19472,
+        "observed_positive_rate": 1.0
+      }
+    ],
+    "seed": 4,
+    "target_precision": 0.999
+  },
+  "dev_rules_thresholds": {
+    "margin_delta": 0.1,
+    "metrics_at_frozen_thresholds": {
+      "auto_promotions": 18420,
+      "decisions": {
+        "auto": 18420,
+        "none": 91,
+        "review": 1136
+      },
+      "false_match_rate_over_predicted": 0.0,
+      "false_promotion_rate_over_truth_nonmatched_candidates": 0.0,
+      "fn_promotable_settlements": 907,
+      "fp": 0,
+      "margin_delta": 0.1,
+      "negative_candidate_rows": 21078,
+      "positive_candidate_rows": 19500,
+      "precision": 1.0,
+      "promotable_by_fault": {
+        "F11_bank_no_link": 111,
+        "F1_id_typo": 42,
+        "F2_id_truncation": 20,
+        "F4_missing_bank": 117,
+        "F6_duplicate_redelivery": 173,
+        "F7_split_instalment": 114,
+        "F8_amount_noise": 104,
+        "F9_rate_card_change": 30,
+        "clean": 18616
+      },
+      "promotable_settlements": 19327,
+      "recall": 0.9530708335489212,
+      "recall_by_fault": {
+        "F11_bank_no_link": 0.990990990990991,
+        "F1_id_typo": 1.0,
+        "F2_id_truncation": 1.0,
+        "F4_missing_bank": 0.9487179487179487,
+        "F6_duplicate_redelivery": 0.0,
+        "F7_split_instalment": 0.9824561403508771,
+        "F8_amount_noise": 0.8173076923076923,
+        "F9_rate_card_change": 0.0,
+        "clean": 0.9636871508379888
+      },
+      "tau_auto": 0.8853333333333334,
+      "tn_negative_candidates": 21078,
+      "tp": 18420,
+      "tp_by_fault": {
+        "F11_bank_no_link": 110,
+        "F1_id_typo": 42,
+        "F2_id_truncation": 20,
+        "F4_missing_bank": 111,
+        "F7_split_instalment": 112,
+        "F8_amount_noise": 85,
+        "clean": 17940
+      }
+    },
+    "tau_auto": 0.8853333333333334
+  },
+  "feature_order": [
+    "residual_paise_best",
+    "residual_bps_best",
+    "cards_within_tolerance",
+    "date_delta_days",
+    "id_similarity",
+    "utr_suffix_match",
+    "instrument_match",
+    "currency_match"
+  ],
+  "implementation": "numpy gradient descent (sklearn not in venv)",
+  "intercept": -0.4361462943286608,
+  "label_definition": "positive iff (settlement_transaction_id, webhook_transaction_id) == (true_transaction_id, observed_webhook_id) of the same truth row; observed_settlement_id is the settlement_id (set_tx_...), so the settlement side matches via true_transaction_id",
+  "margin_delta": 0.5,
+  "means": {
+    "cards_within_tolerance": 0.9154649590197325,
+    "currency_match": 1.0,
+    "date_delta_days": 0.5948575059881703,
+    "id_similarity": 0.7987476169526173,
+    "instrument_match": 0.5947434456013426,
+    "residual_bps_best": 3.936067201825797,
+    "residual_paise_best": -7.278152547620212,
+    "utr_suffix_match": 0.47571328477619723
+  },
+  "model_type": "logistic_regression",
+  "notes": [
+    "tau_auto/margin_delta are the logistic scorer's frozen thresholds",
+    "dev_rules_thresholds freezes the rules scorer at the same dev target",
+    "webhook provider/utr are generator-populated in this harness; production webhook rows are NULL there until producers populate them",
+    "decide() hard guards (currency, cards_within_tolerance), mutual-best and margin logic gate both scorers unchanged"
+  ],
+  "protocol": "train seeds 1-3 -> thresholds on dev seed 4 only -> freeze JSON -> held-out seeds 5-7 + unseen-merchant seed 8 evaluated once after freeze",
+  "stds": {
+    "cards_within_tolerance": 0.9964205070389847,
+    "currency_match": 1.0,
+    "date_delta_days": 0.8252952219060988,
+    "id_similarity": 0.19991610491474132,
+    "instrument_match": 0.4909416253642223,
+    "residual_bps_best": 386.666431933514,
+    "residual_paise_best": 420.7035508402962,
+    "utr_suffix_match": 0.4994098071360101
+  },
+  "target_precision": 0.999,
+  "tau_auto": 0.8598819541038234,
+  "training": {
+    "candidate_rows": 122742,
+    "epochs": 2000,
+    "final_train_loss": 0.041835627204326,
+    "implementation": "numpy gradient descent (sklearn not in venv)",
+    "l2_reg": 0.01,
+    "learning_rate": 0.5,
+    "n_per_seed": 20000,
+    "positive_candidate_rows": 58384,
+    "profile": "realistic",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "train_candidate_rows": 122742,
+    "train_positive_rows": 58384
+  }
+}

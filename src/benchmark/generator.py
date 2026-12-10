@@ -168,6 +168,20 @@ class BenchmarkConfig:
     batch_date: str = "2025-04-05"
     tolerance_paise: int = 1
     fault_probs: dict[str, float] | None = field(default=None)
+    # None = the shipped MERCHANTS pool (existing seeds byte-identical). A
+    # disjoint pool (e.g. merch_201..) drives unseen-merchant evaluation;
+    # F9's forced merchant then becomes pool[0] instead of merch_001.
+    merchant_pool: tuple[str, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.merchant_pool is not None:
+            pool = tuple(self.merchant_pool)
+            if not pool or any(not isinstance(m, str) or not m for m in pool):
+                raise ValueError(f"merchant_pool must be non-empty strings: {self.merchant_pool!r}")
+            object.__setattr__(self, "merchant_pool", pool)
+
+    def merchants(self) -> tuple[str, ...]:
+        return self.merchant_pool if self.merchant_pool is not None else MERCHANTS
 
     def resolved_probs(self) -> dict[str, float]:
         if self.fault_probs is not None:
@@ -233,10 +247,11 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
     bank_rows: list[dict] = []
     truth: list[dict] = []
 
+    merchants = config.merchants()
     for i in range(1, config.n + 1):
         true_id = f"tx_{i:07d}"
         provider = rng.choices(_PROVIDERS, weights=[0.4, 0.25, 0.2, 0.15])[0]
-        merchant = rng.choice(MERCHANTS)
+        merchant = rng.choice(merchants)
         instrument = rng.choices(INSTRUMENTS, weights=[0.35, 0.25, 0.15, 0.10, 0.10, 0.05])[0]
         gross = rng.randint(100, 500_000)
         txn_date = start + timedelta(days=rng.randint(0, config.period_days - 1))
@@ -254,7 +269,9 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
         currency = "INR"
 
         if fault == "F9_rate_card_change":
-            merchant, instrument = "merch_001", "CREDIT_CARD"
+            # merchants[0] is merch_001 on the default pool, so default
+            # outputs are unchanged; disjoint pools stay disjoint.
+            merchant, instrument = merchants[0], "CREDIT_CARD"
             settlement_date = max(txn_date, date(2025, 4, 1))
             detail = "settled priced on v1 standard rates inside v2 period"
         elif fault in ("F1_id_typo", "F2_id_truncation", "F3_missing_webhook"):
@@ -467,6 +484,8 @@ def write_dataset(ds: dict[str, list[dict]], config: BenchmarkConfig, out_dir: s
         },
         "files": ["webhooks.csv", "settlements.csv", "bank_rows.csv", "truth.csv"],
     }
+    if config.merchant_pool is not None:
+        manifest["merchant_pool"] = list(config.merchant_pool)
     manifest_path = os.path.join(out_dir, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, sort_keys=True)
