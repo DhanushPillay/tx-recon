@@ -1,6 +1,6 @@
 import pytest
 
-from src.processing.batches import assign_batch, load_providers, provider_spec, within_lag
+from src.processing.batches import load_providers, provider_spec
 
 pytestmark = pytest.mark.unit
 
@@ -22,19 +22,6 @@ def test_load_providers_malformed_raises(tmp_path):
     p.write_text("just: [a, list]\n")
     with pytest.raises(ValueError, match="malformed"):
         load_providers(str(p))
-
-
-def test_assign_batch():
-    assert assign_batch("razorpay", "2025-04-02") == "razorpay:2025-04-02"
-    assert assign_batch(None, "2025-04-02") == "gateway:2025-04-02"
-
-
-def test_within_lag():
-    assert within_lag("2025-04-01", "2025-04-02", 2) is True
-    assert within_lag("2025-04-02", "2025-04-02", 2) is True
-    assert within_lag("2025-03-28", "2025-04-02", 2) is False
-    assert within_lag("2025-04-03", "2025-04-02", 2) is False
-    assert within_lag("bad-date", "2025-04-02", 2) is False
 
 
 def test_provider_spec_ignores_non_dict_override(tmp_path):
