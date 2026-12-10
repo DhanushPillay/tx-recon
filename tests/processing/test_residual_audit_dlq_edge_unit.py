@@ -144,7 +144,7 @@ def _run(argv, spark):
 
 
 def test_dlq_inserted_math_subtracts_already_present():
-    out = _run([], _spark_rows(3, already=1))
+    out = _run(["--apply"], _spark_rows(3, already=1))
     assert out == {"replayable": 3, "inserted": 2, "deleted": False, "reversal_stranded": 0}
 
 
@@ -173,5 +173,5 @@ def test_dlq_delete_validates_before_purge():
             pytest.raises(ValueError, match=msg),
         ):
             _run(argv, spark)
-        assert spark.sql.call_count == 4  # replay MERGE done, purge never issued
+        assert spark.sql.call_count == 0  # maker-checker precedes every write, insert included
         j.assert_not_called()
