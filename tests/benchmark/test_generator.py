@@ -193,3 +193,42 @@ def test_profiles_fault_fraction_ordering():
 
     assert frac("clean") == 0.0
     assert frac("adversarial") > frac("stressed") > frac("realistic") > 0.0
+
+
+def test_merchant_pool_none_is_the_default_pool():
+    default = _gen(n=120, seed=1, profile="realistic")
+    explicit = generate_dataset(
+        BenchmarkConfig(n=120, seed=1, profile="realistic", merchant_pool=None)
+    )
+    assert explicit == default
+
+
+def test_merchant_pool_override_is_disjoint_everywhere():
+    pool = ("merch_201", "merch_202", "merch_203")
+    ds = _gen(n=300, seed=5, profile="realistic", merchant_pool=pool)
+    assert {s["merchant_id"] for s in ds["settlements"]} <= set(pool)
+    assert {w["merchant_id"] for w in ds["webhooks"]} <= set(pool)
+    assert {t["merchant_id"] for t in ds["truth"]} <= set(pool)
+    # F9's forced merchant follows the pool, so even forced rows stay disjoint.
+    assert {t["merchant_id"] for t in ds["truth"] if t["fault_type"] == "F9_rate_card_change"} <= (
+        set(pool)
+    )
+
+
+def test_merchant_pool_rejects_empty_or_blank():
+    with pytest.raises(ValueError):
+        BenchmarkConfig(merchant_pool=())
+    with pytest.raises(ValueError):
+        BenchmarkConfig(merchant_pool=("",))
+
+
+def test_merchant_pool_manifest_only_when_overridden(tmp_path):
+    cfg = BenchmarkConfig(n=20, seed=1, profile="clean", merchant_pool=("merch_201",))
+    write_dataset(generate_dataset(cfg), cfg, str(tmp_path / "pooled"))
+    pooled = json.loads((tmp_path / "pooled" / "manifest.json").read_text())
+    assert pooled["merchant_pool"] == ["merch_201"]
+
+    plain_cfg = BenchmarkConfig(n=20, seed=1, profile="clean")
+    write_dataset(generate_dataset(plain_cfg), plain_cfg, str(tmp_path / "plain"))
+    plain = json.loads((tmp_path / "plain" / "manifest.json").read_text())
+    assert "merchant_pool" not in plain
