@@ -30,19 +30,3 @@ def provider_spec(cfg: dict, provider: str | None) -> dict:
     base.setdefault("lag_days", 2)
     base.setdefault("late_sla_days", 7)
     return base
-
-
-def assign_batch(provider: str | None, settlement_date: str) -> str:
-    return f"{provider or 'gateway'}:{settlement_date}"
-
-
-def within_lag(webhook_date: str, settlement_date: str, lag_days: int) -> bool:
-    from datetime import date as _date
-
-    try:
-        w = _date.fromisoformat(str(webhook_date)[:10])
-        s = _date.fromisoformat(str(settlement_date)[:10])
-    except ValueError:
-        return False
-    delta = (s - w).days
-    return 0 <= delta <= int(lag_days)
