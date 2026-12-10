@@ -246,7 +246,7 @@ def test_live_dlq_replay_moves_rows_and_purge_journals():
     journal = _journal_path(settings)
     before = _journal_lines(journal)
     try:
-        with patch.object(sys, "argv", ["replay_dlq.py"]):
+        with patch.object(sys, "argv", ["replay_dlq.py", "--apply"]):
             out = replay_dlq.main()
         assert out == {
             "replayable": 1,
@@ -295,7 +295,7 @@ def test_live_dlq_replay_refuses_pan_row():
     )
     try:
         with (
-            patch.object(sys, "argv", ["replay_dlq.py"]),
+            patch.object(sys, "argv", ["replay_dlq.py", "--apply"]),
             pytest.raises(RuntimeError, match="PAN detected"),
         ):
             replay_dlq.main()
