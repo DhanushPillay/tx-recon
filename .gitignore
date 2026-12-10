@@ -10,6 +10,7 @@ data/*
 .DS_Store
 .agents/
 .coverage
+.coverage.*
 coverage.xml
 *.log
 .env
