@@ -3493,7 +3493,7 @@ requires-dist = [
     { name = "fsspec", specifier = ">=2026.6.0" },
     { name = "httpx", specifier = ">=0.26" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.92.0" },
-    { name = "mt-940", specifier = ">=4.0,<6.0" },
+    { name = "mt-940", specifier = ">=5.0,<6.0" },
     { name = "multidict", specifier = ">=6.9.1,<7.0" },
     { name = "mutmut", marker = "extra == 'dev'", specifier = ">=3.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.0" },
