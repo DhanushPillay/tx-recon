@@ -65,6 +65,17 @@ def test_stranded_reversals_are_reported_not_replayed():
 
 def test_readonly_default_no_delete_no_journal():
     out, mock_spark, journal = _drive([])
+    assert out == {"replayable": 3, "inserted": 0, "deleted": False, "reversal_stranded": 0}
+    sqls = _sqls(mock_spark)
+    assert not any("WHEN NOT MATCHED THEN INSERT" in s for s in sqls), (
+        "default run must be report-only: no INSERT without --apply"
+    )
+    assert not any("WHEN MATCHED THEN DELETE" in s for s in sqls)
+    journal.assert_not_called()
+
+
+def test_apply_inserts_without_delete():
+    out, mock_spark, journal = _drive(["--apply"])
     assert out == {"replayable": 3, "inserted": 3, "deleted": False, "reversal_stranded": 0}
     sqls = _sqls(mock_spark)
     assert any("WHEN NOT MATCHED THEN INSERT" in s for s in sqls)
@@ -96,6 +107,9 @@ def test_delete_without_reason_fails_before_purge():
     ):
         rd.main()
     assert not any("WHEN MATCHED THEN DELETE" in s for s in _sqls(mock_spark))
+    assert not any("WHEN NOT MATCHED THEN INSERT" in s for s in _sqls(mock_spark)), (
+        "--delete without maker-checker must fail before ANY write, including the replay INSERT"
+    )
     journal.assert_not_called()
 
 
@@ -119,6 +133,7 @@ def test_delete_without_approver_fails_before_purge():
     ):
         rd.main()
     assert not any("WHEN MATCHED THEN DELETE" in s for s in _sqls(mock_spark))
+    assert not any("WHEN NOT MATCHED THEN INSERT" in s for s in _sqls(mock_spark))
 
 
 def test_delete_with_maker_checker_purges_and_journals():
