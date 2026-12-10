@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from src.processing.promotion import apply_promotions
 
 from src.common.settings import Settings
 from src.ingestion.ingest_webhooks import ensure_webhook_table
@@ -20,6 +19,7 @@ from src.pipeline import (
     run_daily,
 )
 from src.processing.matcher import MatcherConfig
+from src.processing.promotion import apply_promotions
 
 pytestmark = pytest.mark.unit
 
@@ -318,7 +318,7 @@ def test_apply_promotions_auto_review_none(tmp_path):
     kwargs = journal.call_args.kwargs
     assert kwargs["approved_by"] == "promotion-matcher"
     assert journal.call_args.args[1] == "promotion_review_queued"
-    assert "2025-04-02" in kwargs["reason"]
+    assert "2025-04-02" in journal.call_args.args[2]
     assert kwargs["details"]["applied"] is False
     assert kwargs["details"]["pending_human_approval"] is True
     assert kwargs["details"]["webhook_transaction_id"] in {"W_rev1", "W_rev2"}
