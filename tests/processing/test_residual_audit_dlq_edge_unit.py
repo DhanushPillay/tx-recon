@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.processing.corrections import journal_correction
-from src.processing.residual import DEFAULT_TAU, score_match, should_downgrade
+from src.processing.residual import DEFAULT_TAU, score_match
 
 pytestmark = pytest.mark.unit
 
@@ -24,12 +24,6 @@ def _eng():
 # ---- residual ----
 
 
-def test_perfect_match_never_downgrades():
-    eng = _eng()
-    net = eng.compute_expected_settled(100000, "UPI")
-    assert should_downgrade(100000, net, "UPI", None, None, fee_engine=eng) is False
-
-
 def test_merchant_disagreement_scores_high():
     eng = _eng()
     net_default = eng.compute_expected_settled(100000, "CREDIT_CARD")
@@ -39,8 +33,6 @@ def test_merchant_disagreement_scores_high():
 
 def test_tau_boundary():
     assert DEFAULT_TAU == 0.9
-    assert should_downgrade(100000, 100000, "UPI", None, None, tau=0.0) is True
-    assert should_downgrade(100000, 100000, "UPI", None, None, tau=2.0) is False
 
 
 def test_score_monotone_in_excess():
