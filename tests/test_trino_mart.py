@@ -6,7 +6,7 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-TRINO = os.environ.get("TRINO_URL", "http://localhost:8080")
+TRINO = os.environ.get("TRINO_URL", "http://localhost:8082")
 _HEADERS = {"X-Trino-User": "ci", "X-Trino-Catalog": "nessie", "X-Trino-Schema": "db"}
 
 
