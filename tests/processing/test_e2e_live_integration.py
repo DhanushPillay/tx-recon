@@ -51,14 +51,14 @@ def _write_curated(data_dir, stamp, rows):
 def _seed_webhooks(spark, table, rows):
     vals = ",".join(
         f"('{t}', {a}, 'SUCCESS', '{ts}', 'UNKNOWN', 'live-seed', "
-        f"'PENDING_SETTLEMENT', NULL, current_timestamp(), '{i}', NULL, NULL, 'INR')"
+        f"'PENDING_SETTLEMENT', NULL, current_timestamp(), '{i}', NULL, NULL, 'INR', NULL, NULL, NULL, CAST(NULL AS DOUBLE), CAST(NULL AS DOUBLE))"
         for t, a, ts, i in rows
     )
     spark.sql(
         f"INSERT INTO {table} (transaction_id, amount_paise, gateway_status, "
         f"timestamp_utc, merchant_id, processing_run_id, reconciliation_status, "
         f"bank_ref_id, ingested_at, instrument_type, duplicate_mutation_count, "
-        f"last_duplicate_at, currency) VALUES {vals}"
+        f"last_duplicate_at, currency, provider, utr, match_method, match_score, score_margin) VALUES {vals}"
     )
 
 

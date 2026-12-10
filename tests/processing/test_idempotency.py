@@ -59,7 +59,12 @@ def test_reconciliation_is_idempotent():
             instrument_type string,
             duplicate_mutation_count bigint,
             last_duplicate_at timestamp,
-            currency string
+            currency string,
+          provider string,
+          utr string,
+          match_method string,
+          match_score double,
+          score_margin double
         ) USING iceberg"""
     )
 
@@ -70,13 +75,13 @@ def test_reconciliation_is_idempotent():
             transaction_id, amount_paise, gateway_status, timestamp_utc,
             merchant_id, processing_run_id, reconciliation_status,
             bank_ref_id, ingested_at, instrument_type,
-            duplicate_mutation_count, last_duplicate_at, currency
+            duplicate_mutation_count, last_duplicate_at, currency, provider, utr, match_method, match_score, score_margin
         ) VALUES
         {
             ",".join(
                 f"('{tx}', {amt}, 'SUCCESS', '{dt}T00:00:00', 'UNKNOWN', "
                 f"'idem-seed', 'PENDING_SETTLEMENT', NULL, current_timestamp(), 'UPI', "
-                f"NULL, NULL, 'INR')"
+                f"NULL, NULL, 'INR', NULL, NULL, NULL, CAST(NULL AS DOUBLE), CAST(NULL AS DOUBLE))"
                 for _, tx, amt, dt in SEED_TXNS
             )
         }

@@ -89,6 +89,11 @@ def test_existing_tables_get_the_columns_added():
         "ALTER TABLE nessie.db.webhooks ADD COLUMN duplicate_mutation_count bigint",
         "ALTER TABLE nessie.db.webhooks ADD COLUMN last_duplicate_at timestamp",
         "ALTER TABLE nessie.db.webhooks ADD COLUMN currency string",
+        "ALTER TABLE nessie.db.webhooks ADD COLUMN provider string",
+        "ALTER TABLE nessie.db.webhooks ADD COLUMN utr string",
+        "ALTER TABLE nessie.db.webhooks ADD COLUMN match_method string",
+        "ALTER TABLE nessie.db.webhooks ADD COLUMN match_score double",
+        "ALTER TABLE nessie.db.webhooks ADD COLUMN score_margin double",
     ]
 
 
@@ -99,6 +104,11 @@ def test_an_up_to_date_table_gets_no_alters():
         "duplicate_mutation_count",
         "last_duplicate_at",
         "currency",
+        "provider",
+        "utr",
+        "match_method",
+        "match_score",
+        "score_margin",
     ]
     ensure_webhook_table(spark, "nessie.db.webhooks")
     alters = [c[0][0] for c in spark.sql.call_args_list if c[0][0].startswith("ALTER TABLE")]

@@ -158,7 +158,7 @@ def test_a_new_placeholder_row_records_the_settlement_currency():
     # No webhook to compare against, but the next batch will have one, so the
     # declared currency has to survive onto the row we insert.
     insert = _MERGE_SRC.split("WHEN NOT MATCHED")[1]
-    assert "currency)" in insert
+    assert "currency, provider" in insert
     assert "s.currency" in insert
 
 

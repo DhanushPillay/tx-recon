@@ -211,10 +211,10 @@ def test_write_batch_merges_and_dlqs(mocker):
     _patch_ingest(ing, mocker, spark)
     ing.run_ingestion()
     batch = MagicMock(name="batch")
-    enriched = MagicMock(name="enriched")
     valid = MagicMock(name="valid")
     valid.dropDuplicates.return_value = valid
-    valid.withColumn.return_value.withColumn.return_value.withColumn.return_value = enriched
+    valid.withColumn.return_value = valid
+    enriched = valid
     invalid = MagicMock(name="invalid")
     invalid.dropDuplicates.return_value = invalid
     invalid.select.return_value = invalid
@@ -297,6 +297,11 @@ def test_write_batch_uses_explicit_columns(mocker):
         "ingested_at",
         "instrument_type",
         "currency",
+        "provider",
+        "utr",
+        "match_method",
+        "match_score",
+        "score_margin",
     ]
     assert ing._DLQ_COLS == [
         "transaction_id",

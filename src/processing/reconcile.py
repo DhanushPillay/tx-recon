@@ -669,8 +669,8 @@ def run_reconciliation(date_str: str | None = None) -> dict[str, int | float]:
             t.bank_ref_id = s.bank_ref_id,
             t.instrument_type = s.instrument_type
     WHEN NOT MATCHED THEN
-        INSERT (transaction_id, amount_paise, gateway_status, timestamp_utc, merchant_id, reconciliation_status, bank_ref_id, instrument_type, currency)
-        VALUES (s.transaction_id, s.settled_amount_paise, 'UNKNOWN', s.settlement_date, COALESCE(s.merchant_id, 'UNKNOWN'), '{EXCEPTION_MISSING_WEBHOOK}', s.bank_ref_id, s.instrument_type, s.currency)
+        INSERT (transaction_id, amount_paise, gateway_status, timestamp_utc, merchant_id, reconciliation_status, bank_ref_id, instrument_type, currency, provider, utr, match_method, match_score, score_margin)
+        VALUES (s.transaction_id, s.settled_amount_paise, 'UNKNOWN', s.settlement_date, COALESCE(s.merchant_id, 'UNKNOWN'), '{EXCEPTION_MISSING_WEBHOOK}', s.bank_ref_id, s.instrument_type, s.currency, NULL, NULL, NULL, CAST(NULL AS DOUBLE), CAST(NULL AS DOUBLE))
     """
 
     logger.info("Executing MERGE INTO operation")

@@ -84,6 +84,102 @@ def _for_metrics(counts: dict) -> dict:
     return counts
 
 
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        logger.warning(f"bad {name}={os.environ.get(name)!r}: using {default}")
+        return default
+
+
+def _promotion_enabled(settings) -> bool:
+    """Kill-switch for the promotion matcher, default off.
+
+    An explicitly present process env var wins (the _slo_ok precedent: env is
+    read at call time, so a cached Settings singleton cannot stale it);
+    otherwise the Settings field decides. Anything unrecognised is off --
+    a typo must never silently enable a second matcher.
+    """
+    raw = os.environ.get("PROMOTION_MATCHER_ENABLED")
+    if raw is not None:
+        return raw.strip().lower() in {"1", "true", "yes"}
+    return bool(getattr(settings, "promotion_matcher_enabled", False))
+
+
+def _promotion_config():
+    """MatcherConfig from PROMOTION_MATCHER_TAU / _MARGIN env, default 0.85/0.10.
+
+    Read from the environment (not Settings fields) following the
+    MATCH_RATE_SLO precedent in reconcile._env_float: malformed or
+    out-of-range values -- tau outside [0, 1], margin outside [0, 1], which
+    is MatcherConfig's own validated range -- fall back to the defaults
+    with a warning instead of crashing the batch.
+    """
+    from src.processing.matcher import MatcherConfig
+
+    tau = _env_float("PROMOTION_MATCHER_TAU", 0.85)
+    if not 0.0 <= tau <= 1.0:
+        logger.warning(f"bad PROMOTION_MATCHER_TAU={tau!r}: using 0.85")
+        tau = 0.85
+    margin = _env_float("PROMOTION_MATCHER_MARGIN", 0.10)
+    if not 0.0 <= margin <= 1.0:
+        logger.warning(f"bad PROMOTION_MATCHER_MARGIN={margin!r}: using 0.1")
+        margin = 0.10
+    return MatcherConfig(tau_auto=tau, margin_delta=margin)
+
+
+def _fold_promotions(
+    counts: dict, promoted_auto: int, auto_from_statuses: dict | None = None
+) -> None:
+    """Fold auto promotions into the batch buckets, mirroring _fold_residual.
+
+    run_reconciliation counted statuses before promotions ran, and an auto
+    promotion flips a row its settlement was already counted under (the
+    EXCEPTION_MISSING_WEBHOOK placeholder for a typo-id pair, or the fee
+    mismatch bucket for a same-id pair). Moving exactly those counts into
+    batch_MATCHED keeps the drift tiling summed to settlement_rows_evaluated
+    while the rate the SLO gate reads reflects the promoted batch. Review
+    and none tiers move nothing: they remain exceptions.
+    """
+    from src.processing.reconcile import batch_match_rate
+
+    if promoted_auto <= 0:
+        return
+    counts["batch_MATCHED"] = counts.get("batch_MATCHED", 0) + promoted_auto
+    for status, n in sorted((auto_from_statuses or {}).items()):
+        key = f"batch_{status}"
+        counts[key] = max(0, counts.get(key, 0) - int(n))
+    _rate = batch_match_rate(counts)
+    if _rate is not None:
+        counts["batch_match_rate"] = _rate
+
+
+def _run_promotions(counts: dict, spark, settings, batch_date: str) -> bool:
+    if not _promotion_enabled(settings):
+        logger.info("promotion matcher skipped: PROMOTION_MATCHER_ENABLED off")
+        return True
+    from src.processing.promotion import apply_promotions
+
+    try:
+        applied = apply_promotions(
+            spark,
+            settings.webhook_table,
+            batch_date=batch_date,
+            config=_promotion_config(),
+            data_dir=os.path.join(settings.project_root, "data"),
+        )
+        counts["promoted_auto"] = applied["promoted_auto"]
+        counts["review_queued"] = applied["review_queued"]
+        _fold_promotions(counts, applied["promoted_auto"], applied.get("auto_from_statuses"))
+    except Exception as exc:
+        msg = f"Promotion matcher failed: {exc}"
+        if settings.strict_slo:
+            raise RuntimeError(msg) from exc
+        logger.warning(msg)
+        return False
+    return True
+
+
 def _slo_ok(counts: dict) -> bool:
     try:
         slo = float(os.environ.get("MATCH_RATE_SLO", 0.95))
@@ -145,7 +241,7 @@ def run_daily(date_str: str | None = None) -> dict:
     from src.validation.validate_settlement import validate_latest_settlement
 
     settings = get_settings()
-    logger.info("Step 1/5: validating real PG settlement file")
+    logger.info("Step 1/6: validating real PG settlement file")
     curated_path = validate_latest_settlement(date_str=date_str)
     if not curated_path:
         raise RuntimeError("validation returned no curated file")
@@ -165,14 +261,18 @@ def run_daily(date_str: str | None = None) -> dict:
 
     published = False
     try:
-        logger.info("Step 2/5: running reconciliation MERGE")
+        logger.info("Step 2/6: running reconciliation MERGE")
         counts: dict = run_reconciliation(date_str=batch_date)
-        logger.info("Step 3/5: running residual second opinion")
+        logger.info("Step 3/6: running residual second opinion")
         residual_ok = _run_residual(counts)
-        logger.info("Step 4/5: verifying batch")
+        logger.info("Step 4/6: running promotion matcher (when enabled)")
+        promotion_ok = _run_promotions(counts, spark, settings, batch_date)
+        logger.info("Step 5/6: verifying batch")
         check_batch_drift(counts, ds=batch_date)
         if not residual_ok:
             raise RuntimeError("publish gate failed: residual second opinion failed")
+        if not promotion_ok:
+            raise RuntimeError("publish gate failed: promotion matcher failed")
         if not _slo_ok(counts):
             raise RuntimeError(
                 f"publish gate failed: batch_match_rate {counts.get('batch_match_rate')} "
@@ -187,7 +287,7 @@ def run_daily(date_str: str | None = None) -> dict:
             published = True
             drop_branch(spark, settings.webhook_table, branch)
         # Last, once the batch is known good and (when WAP is on) published.
-        logger.info("Step 5/5: refreshing fact_reconciliation and publishing")
+        logger.info("Step 6/6: refreshing fact_reconciliation and publishing")
         refresh_mart(spark, settings)
     finally:
         if wap_on:
