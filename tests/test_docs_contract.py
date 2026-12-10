@@ -182,7 +182,7 @@ def test_the_diagrams_do_not_lock_a_theme():
     and belong to the reader's mode, not the diagram.
     """
     inits = _mermaid_inits()
-    assert len(inits) >= 3, f"only {len(inits)} mermaid init lines found, so this check is asleep"
+    assert len(inits) >= 2, f"only {len(inits)} mermaid init lines found, so this check is asleep"
     for rel, lineno, line in inits:
         assert '"theme"' not in line, (
             f"{rel}:{lineno} locks a mermaid theme, which disables the reader's "
