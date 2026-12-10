@@ -312,7 +312,6 @@ def run_ingestion():
             v.withColumn("reconciliation_status", _ingest_status_column())
             .withColumn("bank_ref_id", lit(None).cast("string"))
             .withColumn("ingested_at", current_timestamp())
-            .withColumn("instrument_type", lit(None).cast("string"))
         )
         v.createOrReplaceTempView("batch_valid")
         _cols = ", ".join(_WEBHOOK_COLS)
@@ -401,9 +400,14 @@ def run_ingestion():
             time.sleep(_delay)
 
 
-def ensure_webhook_table(spark, table: str) -> None:
+def _ensure_namespace(spark, table: str) -> None:
     *parts, _ = table.split(".")
-    spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {'.'.join(parts)}")
+    if parts:  # single-segment table name has no namespace to create
+        spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {'.'.join(parts)}")
+
+
+def ensure_webhook_table(spark, table: str) -> None:
+    _ensure_namespace(spark, table)
     spark.sql(
         f"""
         CREATE TABLE IF NOT EXISTS {table} (
@@ -448,8 +452,7 @@ def ensure_webhook_table(spark, table: str) -> None:
 
 
 def ensure_dlq_table(spark, table: str) -> None:
-    *parts, _ = table.split(".")
-    spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {'.'.join(parts)}")
+    _ensure_namespace(spark, table)
     spark.sql(
         f"""
         CREATE TABLE IF NOT EXISTS {table} (
