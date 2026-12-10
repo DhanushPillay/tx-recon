@@ -326,7 +326,7 @@ def test_live_trino_dashboard_sees_the_mart():
 
     import httpx
 
-    trino = os.environ.get("TRINO_URL", "http://localhost:8080")
+    trino = os.environ.get("TRINO_URL", "http://localhost:8082")
     headers = {"X-Trino-User": "ci", "X-Trino-Catalog": "nessie", "X-Trino-Schema": "db"}
     sql = "SELECT status, COUNT(*) AS n FROM fact_reconciliation GROUP BY status"
     try:
