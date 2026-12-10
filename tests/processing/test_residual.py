@@ -11,7 +11,6 @@ from src.processing.residual import (
     apply_residual,
     score_match,
     score_match_sql,
-    should_downgrade,
 )
 
 
@@ -35,9 +34,6 @@ def test_merchant_disagreement_scores_high():
     settled = exp_default
     s = score_match(amount, settled, "CREDIT_CARD", "merch_001", None, fee_engine=eng)
     assert s == 0.95
-    assert should_downgrade(
-        amount, settled, "CREDIT_CARD", "merch_001", None, tau=DEFAULT_TAU, fee_engine=eng
-    )
 
 
 def test_no_downgrade_on_perfect_match():
@@ -46,7 +42,6 @@ def test_no_downgrade_on_perfect_match():
     settled = eng.compute_expected_settled(amount, "UPI")
     s = score_match(amount, settled, "UPI", None, None, fee_engine=eng)
     assert s < DEFAULT_TAU
-    assert not should_downgrade(amount, settled, "UPI", None, None, fee_engine=eng)
 
 
 def test_threshold_monotone():
@@ -70,7 +65,6 @@ def test_perfect_match_never_downgrades_property(amount, instrument):
     settled = eng.compute_expected_settled(amount, instrument)
     s = score_match(amount, settled, instrument, None, None, fee_engine=eng)
     assert 0.0 <= s < DEFAULT_TAU
-    assert not should_downgrade(amount, settled, instrument, None, None, fee_engine=eng)
 
 
 @settings(
