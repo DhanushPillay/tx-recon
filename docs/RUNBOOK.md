@@ -179,7 +179,7 @@ spark.sql(
 ### Via Trino
 
 ```sql
--- Connect to Trino at localhost:8080
+-- Connect to Trino at localhost:8082
 SELECT reconciliation_status, COUNT(*)
 FROM nessie.db.webhooks
 GROUP BY reconciliation_status;
