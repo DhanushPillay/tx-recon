@@ -283,7 +283,12 @@ class RazorpayAdapter(BaseSettlementAdapter):
         out["transaction_id"] = _col(df, lc, "payment_id").astype(str).str.strip()
         out["settlement_id"] = _col(df, lc, "settlement_id").astype(str).str.strip()
         out["bank_ref_id"] = (
-            _col(df, lc, "settlement_utr").astype(str).str.strip().replace("nan", pd.NA)
+            _col(df, lc, "settlement_utr")
+            .astype(str)
+            .str.strip()
+            .replace("nan", pd.NA)
+            .replace("<NA>", pd.NA)
+            .replace("None", pd.NA)
         )
         out["utr"] = out["bank_ref_id"]
         out["settled_amount_paise"] = _paise_col(df, lc, "settlement_amount")
