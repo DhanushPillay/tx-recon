@@ -24,28 +24,43 @@ def _registry_path(data_dir: str) -> str:
 def load_registry(data_dir: str) -> dict:
     try:
         with open(_registry_path(data_dir), encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
+            reg = json.load(fh)
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as exc:
+        logger.warning(
+            f"file registry unreadable ({exc}); starting fresh — redelivery history lost"
+        )
+        return {}
+    if not isinstance(reg, dict):
+        logger.warning(
+            "file registry is not a JSON object; starting fresh — redelivery history lost"
+        )
+        return {}
+    return reg
 
 
 def record_file(data_dir: str, path: str, batch_date: str | None) -> dict:
     digest = file_hash(path)
     reg = load_registry(data_dir)
-    seen_before = digest in reg
+    prior = reg.get(digest)
+    seen_before = prior is not None
+    first_seen_name = prior.get("name") if isinstance(prior, dict) else None
     reg[digest] = {
         "name": os.path.basename(path),
         "batch_date": batch_date,
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
+    tmp_path = _registry_path(data_dir) + ".tmp"
     try:
-        with open(_registry_path(data_dir), "w", encoding="utf-8") as fh:
+        with open(tmp_path, "w", encoding="utf-8") as fh:
             json.dump(reg, fh, indent=2)
+        os.replace(tmp_path, _registry_path(data_dir))
     except OSError as exc:
         logger.warning(f"file registry write skipped: {exc}")
     if seen_before:
         logger.warning(
             f"redelivery: {os.path.basename(path)} matches known sha256 "
-            f"(first seen as {reg[digest]['name']}) — idempotent re-merge"
+            f"(first seen as {first_seen_name}) — idempotent re-merge"
         )
     return {"sha256": digest, "seen_before": seen_before}
