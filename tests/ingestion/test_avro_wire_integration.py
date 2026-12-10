@@ -33,6 +33,7 @@ _ROWS_SCHEMA = StructType(
         StructField("gateway_status", StringType(), True),
         StructField("timestamp_utc", StringType(), True),
         StructField("merchant_id", StringType(), True),
+        StructField("instrument_type", StringType(), True),
         StructField("processing_run_id", StringType(), True),
         StructField("currency", StringType(), True),
     ]
@@ -52,10 +53,11 @@ def test_avro_wire_roundtrip_preserves_all_fields():
             "SUCCESS",
             "2025-04-02T00:00:00Z",
             "merch_001",
+            "UPI",
             "run-1",
             "INR",
         ),
-        ("tx_wire_002", 1, "SUCCESS", "2025-04-02T00:00:01Z", "UNKNOWN", None, None),
+        ("tx_wire_002", 1, "SUCCESS", "2025-04-02T00:00:01Z", "UNKNOWN", None, None, None),
     ]
     df = _rows_df(spark, rows)
     wire = df.select(to_avro(F.struct(*COLS), WEBHOOK_AVRO_SCHEMA).alias("value"))
@@ -78,7 +80,7 @@ def test_avro_reader_with_old_schema_ignores_new_optional_field():
     }
     rows = _rows_df(
         spark,
-        [("tx_wire_010", 500, "SUCCESS", "2025-04-02T00:00:00Z", "m", None, None)],
+        [("tx_wire_010", 500, "SUCCESS", "2025-04-02T00:00:00Z", "m", None, None, None)],
     ).withColumn("routing_hint", F.lit("hint"))
     wire = rows.select(
         to_avro(
@@ -97,7 +99,7 @@ def test_avro_type_change_fails_closed_on_read():
     spark = get_spark_session("AvroWireTest")
     df = _rows_df(
         spark,
-        [("tx_wire_020", 500, "SUCCESS", "2025-04-02T00:00:00Z", "m", None, None)],
+        [("tx_wire_020", 500, "SUCCESS", "2025-04-02T00:00:00Z", "m", None, None, None)],
     )
     wire = df.select(to_avro(F.struct(*COLS)).alias("value"))
     breaking = {
