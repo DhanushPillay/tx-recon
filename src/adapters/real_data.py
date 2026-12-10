@@ -202,7 +202,9 @@ def seed_real_webhooks(spark, table: str, staging_csv: str, batch_date: str) -> 
     )
     spark.sql(
         f"INSERT INTO {table} ({cols}) SELECT transaction_id, amount_paise, 'SUCCESS', "
-        f"'{batch_date}T00:00:00', merchant_id, NULL, '{PENDING_RECONCILIATION}', "
+        "CASE WHEN day IS NULL OR trim(day) = '' THEN "
+        f"'{batch_date}T00:00:00' ELSE concat(substr(day, 1, 10), 'T00:00:00') END, "
+        f"merchant_id, NULL, '{PENDING_RECONCILIATION}', "
         "NULL, current_timestamp(), instrument_type, NULL, NULL, NULL FROM real_hooks"
     )
     return n
