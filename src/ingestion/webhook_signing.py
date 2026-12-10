@@ -36,10 +36,13 @@ only identifier this module ever sees.
 from __future__ import annotations
 
 import hmac
+import math
+import string
+import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
 
 #: How far a timestamp may sit from now, in seconds. Five minutes is the usual
 #: allowance for clock skew plus network delay; anything larger widens the
@@ -60,7 +63,7 @@ DELIVERY_ID_HEADER = "x-tx-id"
 VERSION = "v1"
 
 
-class Reason(StrEnum):
+class Reason(str, Enum):  # noqa: UP042 - StrEnum is 3.11+; pyproject allows >=3.10
     """Why verification did or did not succeed.
 
     A reason rather than a bool because every one of these needs a different
@@ -108,33 +111,36 @@ class ReplayCache:
         self.max_entries = max_entries
         self.ttl_sec = ttl_sec
         self._seen: OrderedDict[str, float] = OrderedDict()
+        self._lock = threading.RLock()
 
     def __len__(self) -> int:
-        self._expire()
-        return len(self._seen)
+        with self._lock:
+            self._expire()
+            return len(self._seen)
 
     def __contains__(self, delivery_id: str) -> bool:
         return self.seen(delivery_id)
 
     def _expire(self, now: float | None = None) -> None:
+        # Scan every entry: remember() may be called with a caller-supplied
+        # past timestamp, so insertion order is not necessarily time order.
         cutoff = (time.time() if now is None else now) - self.ttl_sec
-        while self._seen:
-            oldest = next(iter(self._seen))
-            if self._seen[oldest] > cutoff:
-                break
-            self._seen.popitem(last=False)
+        for key in [k for k, ts in self._seen.items() if ts <= cutoff]:
+            del self._seen[key]
 
     def seen(self, delivery_id: str, now: float | None = None) -> bool:
         """Has this id arrived recently? Does not record it."""
-        self._expire(now)
-        return delivery_id in self._seen
+        with self._lock:
+            self._expire(now)
+            return delivery_id in self._seen
 
     def remember(self, delivery_id: str, now: float | None = None) -> None:
-        self._expire(now)
-        self._seen[delivery_id] = time.time() if now is None else now
-        self._seen.move_to_end(delivery_id)
-        while len(self._seen) > self.max_entries:
-            self._seen.popitem(last=False)
+        with self._lock:
+            self._expire(now)
+            self._seen[delivery_id] = time.time() if now is None else now
+            self._seen.move_to_end(delivery_id)
+            while len(self._seen) > self.max_entries:
+                self._seen.popitem(last=False)
 
 
 def sign(secret: str | bytes, timestamp: int | str, body: str | bytes) -> str:
@@ -184,9 +190,14 @@ def _parse_header(header: str) -> tuple[int, dict[str, str]]:
         key, _, value = chunk.partition("=")
         key = key.strip()
         if key == "t":
+            if timestamp is not None:
+                raise ValueError("duplicate t= component")
             timestamp = int(value.strip())
         else:
-            parts[key.strip()] = value.strip()
+            key = key.strip()
+            if key in parts:
+                raise ValueError(f"duplicate {key}= component")
+            parts[key] = value.strip()
     if timestamp is None:
         raise ValueError("no t= component")
     if not parts:
@@ -214,8 +225,18 @@ def verify(
         # Silently passing here would be the exact failure this whole module is
         # about, so it is a distinct reason and it is not ok.
         return Result(False, Reason.NOT_CONFIGURED)
+    # A bad tolerance is a caller/config error, not bad input from the wire:
+    # fail loudly rather than silently widening or disabling the window.
+    try:
+        tolerance = float(tolerance_sec)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"tolerance_sec must be a number, got {tolerance_sec!r}") from exc
+    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError(f"tolerance_sec must be finite and >= 0, got {tolerance_sec!r}")
     if header is None or header == b"" or header == "":
         return Result(False, Reason.MISSING_HEADER)
+    if not isinstance(body, (str, bytes, bytearray)):
+        return Result(False, Reason.MALFORMED_HEADER)
     if not delivery_id:
         return Result(False, Reason.MISSING_DELIVERY_ID)
 
@@ -226,6 +247,8 @@ def verify(
             header = header.decode("ascii")
         except UnicodeDecodeError:
             return Result(False, Reason.MALFORMED_HEADER)
+    if not isinstance(header, str):
+        return Result(False, Reason.MALFORMED_HEADER)
 
     try:
         timestamp, versions = _parse_header(header)
@@ -242,22 +265,21 @@ def verify(
         return Result(False, Reason.MALFORMED_HEADER, timestamp)
 
     current = time.time() if now is None else now
-    if abs(current - timestamp) > tolerance_sec:
+    if abs(current - timestamp) > tolerance:
         return Result(False, Reason.EXPIRED, timestamp)
 
     if replay_cache is not None and replay_cache.seen(delivery_id, current):
         return Result(False, Reason.REPLAYED, timestamp)
 
-    # Compare the decoded bytes, not the hex strings, and on every digest the
-    # header offered rather than stopping at the first mismatch, so the work
-    # done does not depend on which version matched.
+    # Compare the decoded bytes of the supplied v1 digest only. Digests offered
+    # under other version keys never match, so relabelling a v1 digest as v2
+    # cannot rescue a wrong v1 component.
     key = _key(secret)
     payload = _signed_payload(timestamp, body)
     import hashlib
 
     expected = hmac.new(key, payload, hashlib.sha256).digest()
-    offered = [bytes.fromhex(v) for v in versions.values() if _is_hex(v)]
-    matched = any(hmac.compare_digest(expected, candidate) for candidate in offered)
+    matched = hmac.compare_digest(expected, bytes.fromhex(supplied))
 
     if not matched:
         return Result(False, Reason.BAD_SIGNATURE, timestamp)
@@ -267,8 +289,6 @@ def verify(
 
 
 def _is_hex(value: str) -> bool:
-    try:
-        bytes.fromhex(value)
-    except ValueError:
-        return False
-    return True
+    # bytes.fromhex tolerates spaces and the empty string; a digest component
+    # must be non-empty hex digits only.
+    return bool(value) and len(value) % 2 == 0 and all(c in string.hexdigits for c in value)
