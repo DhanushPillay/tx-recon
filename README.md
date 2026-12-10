@@ -34,28 +34,7 @@ If the settlement file says Rs.976.40, the transaction is `MATCHED`. If it says 
 
 ## How it works
 
-```mermaid
-%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
-flowchart TB
-  accTitle: Three sources, one table
-  accDescr: Gateway webhooks and settlement files write to one Iceberg table, bank statements add evidence, and Trino reads it.
-
-  GW["Webhooks<br/>Kafka · Avro"]:::src
-  CSV["Settlement files<br/>CSV · Pandera"]:::src
-  BANK["Bank statements<br/>MT940"]:::src
-  WEB[("webhooks<br/>one row per transaction_id")]:::store
-  BI["Trino + Metabase"]:::serve
-
-  GW --> WEB
-  CSV --> WEB
-  BANK -.-> WEB
-  WEB --> BI
-
-  classDef src fill:#F8FAFC,stroke:#94A3B8,color:#1E293B,stroke-width:1px;
-  classDef serve fill:#F1F5F9,stroke:#94A3B8,color:#334155,stroke-width:1px;
-  classDef store fill:#0F766E,stroke:#0B5F58,color:#FFFFFF,stroke-width:1px;
-  linkStyle default stroke:#94A3B8,stroke-width:1.2px;
-```
+[![Architecture: three legs, one table, one publish gate](docs/fig/architecture.svg)](docs/ARCHITECTURE.md)
 
 Two writers and one evidence leg converge on one table. The streaming lane decodes webhooks, deduplicates them, refuses a batch when the producer's schema id drifts, and parks undecodable rows in a DLQ. The daily batch validates the settlement file, opens a WAP branch, runs the MERGE, ages unresolved rows, and publishes to `main` only when the match-rate and residual gates pass. A failed gate drops the branch.
 
@@ -78,7 +57,7 @@ pip install -e ".[dev]"
 python -m src.pipeline --date 2026-09-04
 ```
 
-Then query the reconciled table via Trino (`http://localhost:8080`) or Metabase (`http://localhost:3001`, add Trino: host `trino`, port `8080`, catalog `nessie`, schema `db`). Full setup and the complete command list: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md#make-targets).
+Then query the reconciled table via Trino (`http://localhost:8082`) or Metabase (`http://localhost:3001`, add Trino: host `trino`, port `8080`, catalog `nessie`, schema `db`). Full setup and the complete command list: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md#make-targets).
 
 ## Configuration
 
@@ -119,14 +98,14 @@ Measured on real data: [thiru1711/Financial_Transactions](https://huggingface.co
 
 | Suite | Result |
 | :--- | :--- |
-| Iceberg MERGE (single-node, 8g driver, 128 shuffles ≥5M) | 1M 50% **11.21s**, 5M 50% **19.81s**, 12M 50% **34.32s** (10%: 3.09 / 12.0 / 18.69s; bench slices ~94.7% due to tx-ordered sampling; end-to-end 89.98% — see below) |
+| Iceberg MERGE (single-node, 8g driver, 128 shuffles ≥5M) | 1M 50% **11.21s**, 5M 50% **19.81s**, 12M 50% **34.32s** (10%: 3.09 / 12.0 / 18.69s; bench slices ~94.7% due to tx-ordered sampling; full-run end-to-end 87.97% — see below) |
 | Validation, 12.9M rows | polars **7.07M** / manual 2.93M / pandera 1.24M / pydantic 132k rows/sec |
 | Kafka producer (real ~150B records, acks=all, lz4) | **224,237 msgs/sec**; serial p50 0.75ms, p99 2.82ms |
 | Streaming ingestion (Kafka → Iceberg, 16 partitions) | **12,832 rows/sec** sustained over 120s |
-| Full-run mix, 12.9M rows | **94.71%** match rate (mix gate ≥85%) |
-| End-to-end batch (12.6M rows: validate + MERGE + mart) | **~5 min wall** (173s validate, 105s MERGE, 89.98% end-to-end) |
+| Full-run mix, 12.6M rows | **87.97%** end-to-end (92.60% joined, mix gate ≥85%) |
+| End-to-end batch (12.6M rows: validate + MERGE + mart) | **~5 min wall** (173s validate, 105s MERGE, 87.97% end-to-end) |
 
-The loader injects ~10% exceptions by design (health gate ≥ 85%): bench slices show ~94.7% due to tx-ordered sampling, while the full 12.6M end-to-end run reports **89.98%** (11,368,871 / 12,635,227) — both are the mix working, not matcher error. The artifact behind every figure, including the ones that no longer have one, is recorded in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+The loader injects ~10% exceptions by design (health gate ≥ 85%): bench slices show ~94.7% due to tx-ordered sampling, while the full 12.6M end-to-end run reports **87.97%** (11,115,704 / 12,635,227) — both are the mix working, not matcher error. The artifact behind every figure, including the ones that no longer have one, is recorded in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Status
 
