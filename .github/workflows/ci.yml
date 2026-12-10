@@ -96,10 +96,16 @@ jobs:
           pip-audit --desc \
             $(grep -v '^#' .github/pip-audit-ignore.txt | sed 's/#.*//' | sed 's/[[:space:]]*$//' | grep -v '^$' | sed 's/^/--ignore-vuln /' | xargs)
 
+      # The gitleaks GitHub Action is now license-gated (GITLEAKS_LICENSE
+      # secret); run the same scanner version as .pre-commit-config.yaml
+      # directly from its container image instead.
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo" \
+            --entrypoint sh ghcr.io/gitleaks/gitleaks:v8.24.3 -c \
+            "git config --global --add safe.directory /repo && \
+             gitleaks detect --source=/repo --redact --no-banner"
 
       - name: Run accuracy gate (sealed harness)
         env:
