@@ -1,0 +1,177 @@
+{
+  "caveat": "Scores are generator<->scorer consistency for the offline exact-reference scorer on synthetic generator data, NOT pipeline accuracy.",
+  "chunk_size": 50000,
+  "complete": true,
+  "evaluator": "offline_exact_reference_streaming_scorer (src/benchmark/scorer.py)",
+  "gen_seconds": 72.949,
+  "metrics": {
+    "f1": 0.999991211458584,
+    "false_match_rate_over_predicted": 1.0253283300100838e-05,
+    "false_promotion_rate_over_truth_nonmatched": 0.00022166228619767753,
+    "false_promotions": 49,
+    "fn": 35,
+    "fp": 49,
+    "n": 5000000,
+    "per_fault": {
+      "F10_currency_mismatch": {
+        "correct": 9912,
+        "n": 9912,
+        "recall": 1.0
+      },
+      "F11_bank_no_link": {
+        "correct": 30316,
+        "n": 30351,
+        "recall": 0.9988468254752726
+      },
+      "F12_schema_drift": {
+        "correct": 10117,
+        "n": 10117,
+        "recall": 1.0
+      },
+      "F1_id_typo": {
+        "correct": 40068,
+        "n": 40068,
+        "recall": 1.0
+      },
+      "F2_id_truncation": {
+        "correct": 20094,
+        "n": 20094,
+        "recall": 1.0
+      },
+      "F3_missing_webhook": {
+        "correct": 50313,
+        "n": 50313,
+        "recall": 1.0
+      },
+      "F4_missing_bank": {
+        "correct": 30371,
+        "n": 30406,
+        "recall": 0.998848911399066
+      },
+      "F5_late_boundary": {
+        "correct": 29858,
+        "n": 29858,
+        "recall": 1.0
+      },
+      "F6_duplicate_redelivery": {
+        "correct": 40181,
+        "n": 40181,
+        "recall": 1.0
+      },
+      "F7_split_instalment": {
+        "correct": 29736,
+        "n": 29736,
+        "recall": 1.0
+      },
+      "F8_amount_noise": {
+        "correct": 40135,
+        "n": 40135,
+        "recall": 1.0
+      },
+      "F9_rate_card_change": {
+        "correct": 10126,
+        "n": 10140,
+        "recall": 0.9986193293885601
+      },
+      "clean": {
+        "correct": 4658689,
+        "n": 4658689,
+        "recall": 1.0
+      }
+    },
+    "precision": 0.9999897467166999,
+    "recall": 0.9999926762047591,
+    "review_rate": 0.0442086,
+    "tn": 221008,
+    "tp": 4778908
+  },
+  "n": 5000000,
+  "peak_rss_how_measured": "psutil current RSS sampled at end (no peak available)",
+  "peak_rss_mb": 223.8,
+  "per_fault": {
+    "F10_currency_mismatch": {
+      "correct": 9912,
+      "n": 9912,
+      "recall": 1.0
+    },
+    "F11_bank_no_link": {
+      "correct": 30316,
+      "n": 30351,
+      "recall": 0.9988468254752726
+    },
+    "F12_schema_drift": {
+      "correct": 10117,
+      "n": 10117,
+      "recall": 1.0
+    },
+    "F1_id_typo": {
+      "correct": 40068,
+      "n": 40068,
+      "recall": 1.0
+    },
+    "F2_id_truncation": {
+      "correct": 20094,
+      "n": 20094,
+      "recall": 1.0
+    },
+    "F3_missing_webhook": {
+      "correct": 50313,
+      "n": 50313,
+      "recall": 1.0
+    },
+    "F4_missing_bank": {
+      "correct": 30371,
+      "n": 30406,
+      "recall": 0.998848911399066
+    },
+    "F5_late_boundary": {
+      "correct": 29858,
+      "n": 29858,
+      "recall": 1.0
+    },
+    "F6_duplicate_redelivery": {
+      "correct": 40181,
+      "n": 40181,
+      "recall": 1.0
+    },
+    "F7_split_instalment": {
+      "correct": 29736,
+      "n": 29736,
+      "recall": 1.0
+    },
+    "F8_amount_noise": {
+      "correct": 40135,
+      "n": 40135,
+      "recall": 1.0
+    },
+    "F9_rate_card_change": {
+      "correct": 10126,
+      "n": 10140,
+      "recall": 0.9986193293885601
+    },
+    "clean": {
+      "correct": 4658689,
+      "n": 4658689,
+      "recall": 1.0
+    }
+  },
+  "per_fault_recall": {
+    "F10_currency_mismatch": 1.0,
+    "F11_bank_no_link": 0.9988468254752726,
+    "F12_schema_drift": 1.0,
+    "F1_id_typo": 1.0,
+    "F2_id_truncation": 1.0,
+    "F3_missing_webhook": 1.0,
+    "F4_missing_bank": 0.998848911399066,
+    "F5_late_boundary": 1.0,
+    "F6_duplicate_redelivery": 1.0,
+    "F7_split_instalment": 1.0,
+    "F8_amount_noise": 1.0,
+    "F9_rate_card_change": 0.9986193293885601,
+    "clean": 1.0
+  },
+  "profile": "realistic",
+  "score_seconds": 116.187,
+  "seed": 21,
+  "write_seconds": 66.038
+}
