@@ -3,7 +3,7 @@
   "chunk_size": 50000,
   "complete": true,
   "evaluator": "offline_exact_reference_streaming_scorer (src/benchmark/scorer.py)",
-  "gen_seconds": 72.949,
+  "gen_seconds": 52.276,
   "metrics": {
     "f1": 0.999991211458584,
     "false_match_rate_over_predicted": 1.0253283300100838e-05,
@@ -86,8 +86,8 @@
     "tp": 4778908
   },
   "n": 5000000,
-  "peak_rss_how_measured": "psutil current RSS sampled at end (no peak available)",
-  "peak_rss_mb": 223.8,
+  "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+  "peak_rss_mb": 1582.8,
   "per_fault": {
     "F10_currency_mismatch": {
       "correct": 9912,
@@ -171,7 +171,7 @@
     "clean": 1.0
   },
   "profile": "realistic",
-  "score_seconds": 116.187,
+  "score_seconds": 97.993,
   "seed": 21,
-  "write_seconds": 66.038
+  "write_seconds": 48.02
 }
