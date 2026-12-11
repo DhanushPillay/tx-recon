@@ -57,9 +57,19 @@ def _windows_peak_rss_mb() -> float | None:
 
         counters = ProcessMemoryCounters()
         counters.cb = ctypes.sizeof(counters)
-        ok = ctypes.windll.psapi.GetProcessMemoryInfo(
-            ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb
-        )
+        # Without restype=c_void_p the pseudo-handle (-1) is truncated to a
+        # 32-bit int and the call fails; K32GetProcessMemoryInfo is the
+        # current kernel32 export of psapi's GetProcessMemoryInfo.
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        get_info = kernel32.K32GetProcessMemoryInfo
+        get_info.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ProcessMemoryCounters),
+            ctypes.c_size_t,
+        ]
+        get_info.restype = ctypes.wintypes.BOOL
+        ok = get_info(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb)
         return counters.PeakWorkingSetSize / (1024 * 1024) if ok else None
     except Exception:
         return None
@@ -71,8 +81,8 @@ def peak_rss_mb() -> tuple[float, str]:
         peak = _windows_peak_rss_mb()
         if peak is not None:
             return peak, (
-                "ProcessMemoryCounters.PeakWorkingSetSize via psapi "
-                "GetProcessMemoryInfo, sampled at end of scoring"
+                "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 "
+                "K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)"
             )
     try:
         import resource
