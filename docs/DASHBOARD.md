@@ -9,8 +9,8 @@ monthly volume, and a top-exceptions / DLQ worklist (see `LAYOUT` in
 > Dashboard data comes from the real-data 12M run: 12,635,227 deduped settlement
 > rows, MATCHED 11,115,704 (87.97% end-to-end, 92.60% joined), 887,543 fee
 > mismatches, 631,980 late-unresolved orphans. See `docs/REAL_DATA.md`.
-> The legacy 10k screenshots (`docs/img/dash-*.png`) are stale; re-screenshot
-> after `scripts/refresh_dashboard.py`.
+> Screenshots in `docs/img/dash-*.png` are taken from this dashboard over the
+> 12M run above; re-shoot after `scripts/refresh_dashboard.py` if card SQL changes.
 
 Open it: `docker compose up -d` → run a batch
 (`python -m src.pipeline --date 2026-10-09`) → Metabase → Trino database
