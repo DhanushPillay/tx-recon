@@ -1,0 +1,609 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage[hidelinks]{hyperref}
+
+% Figure PDFs are converted from the source SVGs in docs/fig/
+% (fig5--fig9) before submission; see Section 9.
+
+\title{Fault sensitivity of exact-rule payment reconciliation
+under a seeded synthetic benchmark}
+\author{Dhanush Pillay\\ MIT ADT University}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Payment reconciliation joins three records that should agree: a gateway
+webhook, a settlement row, and bank evidence. Paired gateway and bank data
+is not public, so reconciliation accuracy cannot be measured on independent
+real-world data. We present a seeded synthetic benchmark in which ground
+truth is written from the generator's own fee arithmetic before any fault is
+applied, and each base transaction carries at most one fault from a
+12-fault catalogue (F1--F12). We report (RQ1) per-fault routing recall for
+exact-rule reconciliation on offline profiles, (RQ2) matcher precision and
+recall against exact-only and fuzzy baselines under a held-out seed
+discipline with a pre-registered kill gate, and (RQ3) measured wall time,
+peak memory, and false promotions at 1M, 5M, and 12M rows. The headline
+matcher result is negative: on held-out seeds 5--7 the frozen logistic
+matcher (candidate-level recall 0.953101, TP 55,054, FP 0) does not beat the
+frozen rule-score matcher (recall 0.953136, TP 55,056, FP 0) at the
+pre-registered target precision, the kill gate triggers, and the logistic
+matcher is not enabled in the pipeline. In a separate 200,000-row binary
+ablation the bank-fuzzy arm is already perfect, so downstream promotions
+add 0 true positives and only false promotions. All scores are reported as
+consistency with generator-written truth on synthetic data, not as
+real-world accuracy.
+\end{abstract}
+
+\section{Introduction}
+A payment is reconciled when a gateway webhook, a processor settlement row,
+and bank evidence agree on the transaction, the amount net of fees and tax,
+and the currency. Exact-rule reconciliation joins on transaction id, checks
+fees within a paise tolerance, guards currency, and looks for linked bank
+evidence. When the join fails, the row becomes an exception, and an operator
+must decide whether the failure is a missing leg, a fee disagreement, a late
+arrival, or damage to the identifier itself.
+
+This paper measures where that exact logic routes seeded faults, whether a
+downstream matcher can recover identifier damage without promoting rows that
+should stay exceptions, and how an offline exact-reference scorer scales.
+Three features of the design matter for reading the results. First, truth is
+written \emph{before} mutation, from fee arithmetic duplicated inside the
+generator, so the benchmark truth does not import the pipeline code under
+test (Section~3). Second, matcher thresholds are frozen on a dev seed before
+any test seed is scored, and a kill gate compares the logistic matcher
+against a hand-set rule baseline (Section~5). Third, every table states its
+population and denominator, because the historical match-rate figure in
+this codebase was a sample-mix artefact, not accuracy
+(Section~2).
+
+Our contributions are: (1) a seeded fault-injection generator (12 faults,
+4 profiles) with truth-before-mutation independence; (2) a per-fault routing
+breakdown for exact-rule reconciliation, so a single match rate cannot hide
+which fault classes route correctly; (3) a baseline ladder for matching
+(exact-only, exact plus bank-fuzzy, rule score, logistic) scored under one
+held-out seed discipline, with a pre-registered kill gate that fired and is
+reported as a negative result; (4) measured scale at 1M/5M/12M rows giving
+wall time, peak memory, and false promotions next to precision and recall;
+and (5) a reproducibility pack description containing generator, scorer, a
+clean synthetic sample, and truth only, with no third-party row-level data.
+
+\section{Honesty note: what is not claimed}
+\label{sec:honesty}
+
+There is no independently measured reconciliation accuracy in this
+repository, and there cannot be one from public data: no public file pairs
+gateway rows with bank settlement rows (\texttt{docs/BENCHMARKS.md}). Every
+number in this paper is consistency with generator-written truth on
+synthetic data, unless a section explicitly says otherwise.
+
+The historical figure \texttt{match\_rate} $= 94.63\%$ (8,813 matched /
+500 mismatched / 492 orphans on a 9,805-row sample) is reproducible from the
+old loader's \texttt{sha256(seed|tx) \% 100} bucket plan:
+$(196 + 8617) / (9805 - 492) = 0.94631$. It must never be presented as
+accuracy; it is a sample-mix check that a fee engine miscalculating every
+clean row and one miscalculating none would both produce. The denominators
+must be stated, because two circulate for this sample family: the joined
+denominator excludes orphans, $8813 / (9805 - 492) = 8813/9313 = 94.63\%$,
+while the end-to-end denominator includes them, $8813/9805 = 89.88\%$ for
+the 9,805-row sample. (The figures 94.71\% and 89.98\% seen elsewhere in the
+repository belong to a separate 12,635,227-row full-file run, not to this
+sample.) This paper uses one denominator per table and says which.
+
+\section{System and methods}
+\label{sec:methods}
+
+\subsection{System under test}
+The pipeline has three legs converging on one Iceberg table: streaming
+webhook ingestion, daily batch reconciliation by
+\texttt{MERGE INTO ... ON transaction\_id} on a Write-Audit-Publish (WAP)
+branch, and bank evidence from MT940 statements. Only two legs may insert;
+the bank leg and the residual scorer only demote, and nothing promotes a row
+back to MATCHED through those paths. Batch publish is gated on validation,
+a file registry, quarantine, and branch merge only on gate pass, with SLO
+checks. RQ1 scores the exact logic; RQ2 adds a matcher stage downstream of
+exact logic; RQ3 measures the offline exact-reference scorer at scale. The
+offline scorer is a plain-Python mirror of the exact-logic routing in
+\texttt{src/benchmark/scorer.py}; production scoring is Spark 3.5.1 SQL,
+with the Python scorer kept as an auditable oracle. Phase~1 offline numbers
+are therefore consistency checks between generator and scorer, not Spark
+pipeline accuracy, and are labelled as such throughout.
+
+\subsection{Clean synthetic base and truth-before-mutation independence}
+The benchmark base is generated clean and synthetic in
+\texttt{src/benchmark/generator.py}: transaction ids \texttt{tx\_0000001}
+onwards, eight merchant ids, six instruments with fixed weights, gross
+amounts drawn uniformly from 100 to 500,000 paise, and four providers with
+fixed weights and lag/SLA windows. It is never derived from the
+\texttt{thiru1711/Financial\_Transactions} dataset, and no thiru-derived
+rows are redistributed; the older real-data loader is a separate harness and
+is out of scope for the benchmark claims.
+
+The generator computes truth at generation time from its own fee arithmetic.
+Rate tables are deliberately duplicated in \texttt{generator.py}, not
+imported from pipeline configuration, so benchmark truth stays independent
+of the code under test; the manifest records the generator version
+(\texttt{tx-recon-v2-phase1-1} in the Phase~4 ablation run). Truth rows
+carry the true id, observed ids, fee/gst/net, fault type and detail, and the
+expected final status. \texttt{scripts/run\_benchmark.py} writes truth
+before mutation; the scorer predicts statuses from observed rows only and
+never reads truth.
+
+\subsection{Fault catalogue and profiles}
+Each base transaction carries at most one fault (Table~\ref{tab:faults}).
+Generation is seeded (\texttt{BenchmarkConfig.seed},
+\texttt{random.Random(seed)}), so a dataset is reproducible from
+(seed, profile, $n$, period, batch date, tolerance). Profiles are
+\texttt{clean} (no faults), \texttt{realistic} (default rates, total fault
+rate about 6.8\%), \texttt{stressed} (about $5\times$ realistic on most
+faults), and \texttt{adversarial} (about $10\times$ realistic on most
+faults). Each run writes \texttt{webhooks.csv}, \texttt{settlements.csv},
+\texttt{bank\_rows.csv}, \texttt{truth.csv}, \texttt{manifest.json}, and
+\texttt{metrics.json}, plus a deterministic 200-row audit sample with blank
+auditor columns. The hand-audit disagreement rate is TBD: no completed audit
+counts are present in the result files used for this draft.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Fault catalogue (F1--F12), mutation, and expected status in the
+generator. F1--F12 and \texttt{clean} are the per-fault buckets emitted by
+the scorer.}
+\label{tab:faults}
+\begin{tabular}{@{}llp{4.6cm}@{}}
+\toprule
+Fault & Mutation & Expected status \\
+\midrule
+F1 \texttt{id\_typo} & one digit changed in webhook id &
+\texttt{EXCEPTION\_MISSING\_WEBHOOK} \\
+F2 \texttt{id\_truncation} & webhook id truncated by 2 chars &
+\texttt{EXCEPTION\_MISSING\_WEBHOOK} \\
+F3 \texttt{missing\_webhook} & webhook row absent, settlement inside lag &
+\texttt{EXCEPTION\_MISSING\_WEBHOOK} \\
+F4 \texttt{missing\_bank} & no bank statement row &
+\texttt{EXCEPTION\_MISSING\_BANK\_STATEMENT} \\
+F5 \texttt{late\_boundary} & no webhook; age at/inside/past lag-SLA bands &
+\texttt{EXCEPTION\_MISSING\_WEBHOOK} or \texttt{...\_LATE\_UNRESOLVED} \\
+F6 \texttt{duplicate\_redelivery} & webhook redelivered identically &
+\texttt{MATCHED} \\
+F7 \texttt{split\_instalment} & settled net split across two rows &
+\texttt{MATCHED} (sum) \\
+F8 \texttt{amount\_noise} & delta within tolerance, or 50--5000 paise beyond &
+\texttt{MATCHED} or \texttt{EXCEPTION\_FEE\_MISMATCH} \\
+F9 \texttt{rate\_card\_change} & \texttt{merch\_001} card settled on v1 rates in v2 &
+\texttt{EXCEPTION\_FEE\_MISMATCH} \\
+F10 \texttt{currency\_mismatch} & settlement USD vs webhook INR &
+\texttt{EXCEPTION\_CURRENCY\_MISMATCH} \\
+F11 \texttt{bank\_no\_link} & bank row present, \texttt{link\_tx} empty &
+\texttt{MATCHED} via fuzzy bank arm \\
+F12 \texttt{schema\_drift} & settled amount as rupees decimal &
+\texttt{PENDING\_RECONCILIATION} (quarantined) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Held-out seeds and matcher populations}
+Matcher work uses a fixed seed discipline (Phase~3,
+\texttt{results/matcher\_phase3.json}): train seeds 1--3 fit the logistic
+matcher; dev seed~4 derives thresholds and the kill-gate target precision;
+held-out test seeds 5--7 and unseen-merchant seed~8
+(merchants \texttt{merch\_201}--\texttt{merch\_208}, $n = 20{,}000$ per seed,
+\texttt{realistic} profile) are evaluated once after the thresholds are
+frozen. The protocol order recorded in the result file is: train seeds 1--3,
+thresholds on dev seed~4 only, freeze, then held-out seeds 5--7 plus unseen
+seed~8 evaluated once. Rule: never tune on test.
+
+Two populations must not be conflated. \emph{Candidate-level} (Phase~3): a
+candidate row is positive iff (settlement transaction id, webhook
+transaction id) equals (true transaction id, observed webhook id) of the
+same truth row; precision is TP/(TP+FP) among auto promotions (top row per
+settlement) and recall is TP over promotable settlements (settlements with
+at least one positive candidate row). \emph{Truth-level}:
+\texttt{scorer.metrics()} over truth-MATCHED gold, one binary label per
+truth row. The Phase~4 ablation (Section~5.2) uses the truth-level binary
+population and is explicitly not directly comparable to Phase~3
+candidate-level recall. Every table below names its population.
+
+\subsection{Matcher and the Levenshtein deviation}
+The matcher scores candidate settlement/webhook pairs blocked by
+(provider, merchant, currency), provider lag window, and a wide gross-amount
+band, with features including best residual paise/bps under both rate cards,
+cards within tolerance, date delta, id similarity, UTR suffix match,
+instrument match, and currency match (feature order as recorded in
+\texttt{results/phase4\_ablations.json}). String similarity uses normalised
+Levenshtein distance, $1 - \mathrm{levenshtein}(a,b)/\max(|a|,|b|)$, a
+deviation from Jaro--Winkler chosen because Spark 3.5.1 SQL provides a
+built-in \texttt{levenshtein} function, so scoring stays SQL-only with no
+UDF, whereas \texttt{jaro\_winkler\_similarity} is not available in that SQL
+dialect and Jaro--Winkler would need a custom function in the SQL path.
+Decisions are auto-promote / review / none by a score threshold
+$\tau_{\mathrm{auto}}$ and a top-two margin $\Delta$; hard guards (currency
+mismatch, or no rate card within tolerance) never auto-promote.
+
+\section{RQ1: Fault sensitivity of exact-rule reconciliation}
+\label{sec:rq1}
+
+Question: for each fault F1--F12, does the exact logic route the row to the
+expected status, and where does it fail? Table~\ref{tab:rq1} reports the
+offline exact-reference evaluator (\texttt{offline\_exact\_reference}) on
+the two tracked profile runs, \texttt{stressed} seed~1 and
+\texttt{adversarial} seed~1, each $n = 2{,}000$. Both runs are perfectly
+consistent with generator-written truth: precision $=$ recall $=$ F1 $= 1.0$,
+FP $=$ FN $=$ 0, false promotions 0, with routing recall 1.0 in every fault
+bucket including \texttt{clean}. The \texttt{realistic} seed~1 offline run
+is not tracked in the repository and is omitted rather than reconstructed.
+
+\begin{table}[t]
+\centering
+\small
+\caption{RQ1 per-fault routing recall, offline exact-reference scorer.
+Labelled offline generator--scorer consistency, \emph{not} Spark pipeline
+accuracy: the offline evaluator mirrors the same fee arithmetic and routing
+rules the generator used to write truth. Source:
+\texttt{results/benchmark/stressed\_seed1/metrics.json} and
+\texttt{results/benchmark/adversarial\_seed1/metrics.json}
+(\texttt{per\_fault} fields), $n = 2{,}000$, seed~1 each.}
+\label{tab:rq1}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Fault & Stressed correct/$n$ & Adversarial correct/$n$ & Recall (both) \\
+\midrule
+F1 \texttt{id\_typo} & 77/77 & 183/183 & 1.0 \\
+F2 \texttt{id\_truncation} & 48/48 & 103/103 & 1.0 \\
+F3 \texttt{missing\_webhook} & 105/105 & 235/235 & 1.0 \\
+F4 \texttt{missing\_bank} & 56/56 & 124/124 & 1.0 \\
+F5 \texttt{late\_boundary} & 67/67 & 149/149 & 1.0 \\
+F6 \texttt{duplicate\_redelivery} & 63/63 & 156/156 & 1.0 \\
+F7 \texttt{split\_instalment} & 59/59 & 126/126 & 1.0 \\
+F8 \texttt{amount\_noise} & 80/80 & 182/182 & 1.0 \\
+F9 \texttt{rate\_card\_change} & 10/10 & 50/50 & 1.0 \\
+F10 \texttt{currency\_mismatch} & 24/24 & 36/36 & 1.0 \\
+F11 \texttt{bank\_no\_link} & 61/61 & 121/121 & 1.0 \\
+F12 \texttt{schema\_drift} & 24/24 & 42/42 & 1.0 \\
+\texttt{clean} & 1,326/1,326 & 493/493 & 1.0 \\
+\midrule
+Overall & TP 1,549 TN 451 & TP 992 TN 1,008 & P$=$R$=$F1$=$1.0 \\
+Review rate & 0.2255 & 0.504 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The informative RQ1 signal in these offline runs is therefore not the
+perfect routing recall, which is guaranteed by construction (Section~8),
+but the review rate: as profile fault load rises from stressed to
+adversarial, the fraction predicted not-MATCHED rises from 0.2255 to 0.504
+while consistency stays perfect. Figure~\ref{fig:profiles} plots the same
+tracked runs. A Spark-pipeline RQ1 table replacing the offline evaluator is
+TBD; no Spark per-fault numbers are claimed here.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_benchmark_profiles.pdf}
+\caption{Offline benchmark profiles (stressed and adversarial, seed~1,
+$n = 2{,}000$): precision, recall, F1, and review rate from the offline
+exact-reference evaluator. Consistency between generator and scorer, not
+Spark pipeline accuracy. Source SVGs: \texttt{docs/fig/fig9\_*.svg}.}
+\label{fig:profiles}
+\end{figure}
+
+\section{RQ2: Matcher precision/recall vs baselines}
+\label{sec:rq2}
+
+Question: can a downstream matcher recover rows that exact joining misses
+(mainly F1/F2-style id damage) without promoting rows that should stay
+exceptions? Baselines in order: B0 exact-only; B1 exact plus the
+unlinked-bank fuzzy arm (equal amount, merchant, instrument); B2 rule-score
+matcher v1 (untrained hand-set weights, thresholded); B3 logistic matcher
+trained on train seeds only.
+
+\subsection{Phase 3 kill gate: the headline negative result}
+\label{sec:killgate}
+
+The kill gate was pre-registered before held-out evaluation: at target
+precision $\ge 0.999$, with thresholds derived on dev seed~4 only, on pooled
+held-out seeds 5--7 plus unseen-merchant seed~8, if logistic recall $\le$
+rules recall the gate triggers and the logistic matcher must not be enabled
+in the pipeline. Frozen dev thresholds: rules $\tau_{\mathrm{auto}} =
+0.885333$, margin $\Delta = 0.1$; logistic $\tau_{\mathrm{auto}} =
+0.859882$, margin $\Delta = 0.5$.
+
+On held-out seeds 5--7 (\emph{candidate-level} population, promotable
+settlements 57,763), the frozen rules matcher achieves recall 0.953136
+(TP 55,056, FP 0) and the frozen logistic matcher achieves recall 0.953101
+(TP 55,054, FP 0): logistic recall minus rules recall is $-3.46\times10^{-5}$.
+Pooling seeds 5--7 with unseen seed~8 (promotable settlements 77,096) gives
+rules recall 0.962605 (TP 74,213, FP 0) vs logistic 0.962579 (TP 74,211,
+FP 0), delta $-2.59\times10^{-5}$; on unseen seed~8 alone the two frozen
+matchers tie exactly (recall 0.990896, TP 19,157, FP 0 each). The gate
+triggered in every pooling (`triggered: true`). The recorded verdict is:
+``KILL GATE TRIGGERED: logistic recall $\le$ rules recall at target
+precision on pooled held-out data; do not enable logistic in the pipeline
+(benchmark-only pivot).'' Consistent with that verdict,
+\texttt{promotion\_matcher\_enabled} remains \texttt{False} in pipeline
+settings, and the Phase~4 logistic arm is a measurement only.
+
+For context within the same candidate-level population, exact-only
+identical-id candidate rows on seeds 5--7 reach recall 0.958815 (TP 55,850,
+FP 0) over positive candidate rows. At \emph{truth-level} on seeds 5--7 the
+exact system is perfect (P $=$ R $=$ F1 $= 1.0$, TP 57,323, FP 0, TN 2,677,
+$n = 60{,}000$, per-fault routing recall 1.0 for F1--F12 and clean). On
+unseen seed~8, however, truth-level exact routing fails F9 entirely
+(0/50 correct), giving P $= 0.997391$, FP 50, TP 19,112 --- a reminder that
+the unseen-merchant population is genuinely harder for the exact rules even
+though both frozen candidate-level matchers make no false promotions there.
+Candidate-level and truth-level recalls have different denominators and are
+not comparable to each other.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Phase~3 held-out results, candidate-level population
+(\texttt{results/matcher\_phase3.json}; recall over promotable settlements,
+precision over auto promotions). Thresholds frozen on dev seed~4. The kill
+gate (logistic recall $\le$ rules recall at target precision $\ge 0.999$)
+triggered; \texttt{promotion\_matcher\_enabled} stays \texttt{False}.}
+\label{tab:phase3}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Held-out pool & Matcher & Recall & TP & FP \\
+\midrule
+Seeds 5--7 & Rules (frozen) & 0.953136 & 55,056 & 0 \\
+Seeds 5--7 & Logistic (frozen) & 0.953101 & 55,054 & 0 \\
+Seeds 5--7 + unseen 8 & Rules (frozen) & 0.962605 & 74,213 & 0 \\
+Seeds 5--7 + unseen 8 & Logistic (frozen) & 0.962579 & 74,211 & 0 \\
+Unseen seed 8 only & Rules (frozen) & 0.990896 & 19,157 & 0 \\
+Unseen seed 8 only & Logistic (frozen) & 0.990896 & 19,157 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_matcher_phase3_recall.pdf}
+\caption{Phase~3 matcher held-out recall (candidate-level): frozen rules vs
+frozen logistic on seeds 5--7, pooled with unseen seed~8, and unseen only.
+The logistic matcher never exceeds the rules matcher, which is the
+pre-registered kill-gate condition. Source: \texttt{docs/fig/fig7\_*.svg}.}
+\label{fig:phase3}
+\end{figure}
+
+\subsection{Phase 4 ablation at $n = 200{,}000$ (binary gold caveat)}
+\label{sec:ablation}
+
+Separately, \texttt{results/phase4\_ablations.json} runs a four-arm ablation
+on one \texttt{realistic} dataset ($n = 200{,}000$, seed~31, tolerance
+1~paise, wide band 1,000~paise; 191,229 truth-MATCHED rows, 8,771
+truth-not-MATCHED). Its population is binary truth-level: one
+MATCHED-vs-not label per truth row, explicitly different from the Phase~3
+candidate-level population, so these numbers are not directly comparable to
+Section~\ref{sec:killgate}. Arms: (a) exact with bank evidence ignored
+(B0-style, \texttt{bank\_rows} empty); (b) the same scorer with generated
+bank rows, i.e.\ linked plus fuzzy bank evidence (B1); (c) arm~(b) plus
+Phase~3 rules-matcher promotions on still-unmatched pairs (B2); (d) arm~(b)
+plus frozen logistic promotions with unchanged hard guards (B3).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Phase~4 ablation, $n = 200{,}000$, seed~31, realistic profile,
+binary MATCHED-vs-not gold per truth row
+(\texttt{results/phase4\_ablations.json}). Binary-gold caveat: because arm
+(b) is already perfect, arms (c)/(d) add 0 true-positive promotions; every
+promotion they add is a false promotion against gold.}
+\label{tab:ablation}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Arm & Precision & Recall & F1 & TP & FP \\
+\midrule
+(a) Exact, no bank & 0.0 & 0.0 & 0.0 & 0 & 0 \\
+(b) + bank-fuzzy & 1.0 & 1.0 & 1.0 & 191,229 & 0 \\
+(c) + rules promotion & 0.990183 & 1.0 & 0.995067 & 191,229 & 1,896 \\
+(d) + logistic promotion & 0.990285 & 1.0 & 0.995119 & 191,229 & 1,876 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_ablations.pdf}
+\caption{Phase~4 ablation precision/recall/F1 by arm ($n = 200{,}000$,
+seed~31). The bank-fuzzy arm (b) is perfect on binary gold; downstream
+promotions (c)/(d) can only add false positives. Source:
+\texttt{docs/fig/fig6\_*.svg}.}
+\label{fig:ablation}
+\end{figure}
+
+Arm~(a) predicts no MATCHED rows at all (TP 0, FN 191,229, TN 8,771), which
+shows how much of the exact system's MATCHED verdict depends on bank
+evidence in this harness. Arm~(b) reaches P $=$ R $=$ F1 $= 1.0$ (TP
+191,229, FP 0). Arms (c) and (d) use the Phase~3 frozen thresholds
+(rules $\tau = 0.885333$, $\Delta = 0.1$; logistic $\tau = 0.859882$,
+$\Delta = 0.5$) on 4,243 candidate rows generated from 8,391 unmatched
+settlements after arm~(b). Their promotion counts are entirely false
+against binary gold: rules promote 1,896 rows (promotion TP 0, promotion FP
+1,896; P 0.990183, R 1.0), logistic promotes 1,876 (promotion TP 0,
+promotion FP 1,876; P 0.990285, R 1.0). This is the binary-gold caveat made
+concrete: when the upstream bank-fuzzy arm already labels every gold-MATCHED
+row MATCHED, a downstream matcher applied to the residue has no true
+positive left to recover in this population, so its only possible effect is
+false promotion. It does not follow that the matcher is useless in the
+Phase~3 candidate-level population, where it is judged on promotable pairs;
+it follows that the two populations answer different questions, and the
+paper keeps them separate.
+
+\section{RQ3: Scale and validation timing}
+\label{sec:rq3}
+
+Question: how do wall time and memory grow at 1M, 5M, and 12M rows? All
+three scale points were \emph{measured} (seed~21, \texttt{realistic}
+profile, chunk size 50,000, single Windows workstation, sequential runs;
+\texttt{complete: true} in every per-size file, nothing extrapolated). The
+evaluator is the offline exact-reference streaming scorer, so these are
+generator--scorer consistency scores at scale, not real-pipeline timings.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Measured scale runs (seed~21, realistic, chunk 50,000;
+\texttt{results/phase4/paper\_scale\_summary.json} and per-size JSONs).
+All rows \texttt{complete: true}; no number is extrapolated. Peak RSS is the
+OS-tracked peak working set sampled at end of scoring.}
+\label{tab:scale}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+$n$ & Total (s) & Peak RSS (MB) & FP & Precision & Recall & Review \\
+\midrule
+1,000,000 & 58.3 & 425.4 & 3 & 0.999997 & 0.999999 & 4.41\% \\
+5,000,000 & 198.3 & 1,582.8 & 49 & 0.999990 & 0.999993 & 4.42\% \\
+12,000,000 & 754.4 & 4,162.2 & 210 & 0.999982 & 0.999984 & 4.40\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_scale_time_rss.pdf}
+\caption{Measured scale: total time and peak RSS vs $n$ (1M/5M/12M,
+seed~21), with false promotions annotated. All plotted values measured,
+none extrapolated. Source: \texttt{docs/fig/fig5\_*.svg}.}
+\label{fig:scale}
+\end{figure}
+
+False promotions grow with $n$ (3 at 1M, 49 at 5M, 210 at 12M) while
+precision and recall stay above 0.99998. The result files attribute the
+growth to fuzzy-pool amount/merchant/instrument collisions in the
+exact-reference scorer semantics: a missing-bank transaction can consume
+another transaction's unlinked bank row, and recall dips are confined to
+F4/F9/F11. At $n \le 200{,}000$ no false promotions were observed in these
+runs. Candidate-pair counts before and after blocking at each scale are not
+present in the scale result files and are therefore TBD rather than
+estimated here; the timing and memory columns above are the measured RQ3
+evidence. Wall times are hardware-bound to the stated single-node host
+(Windows, Python 3.11.14) and must not be transferred to other machines.
+
+\subsection{Validation timing: Pandera/pandas vs Pandera/Polars}
+On the same seed~31 realistic dataset ($n = 200{,}000$ settlement rows,
+201,199 generated), validation was timed over the schema-valid subset only
+(200,445 rows with int-convertible settled amount $> 0$ and currency INR;
+754 rows dropped are the injected F12 decimal-string amounts and F10 USD
+rows, which violate both schemas by design). Median of 3 reps: Pandera on
+pandas validates 165,765 rows/s (median 1.209~s); Pandera on Polars validates
+4,254,901 rows/s (median 0.047~s), a measured speedup of $25.67\times$
+(\texttt{speedup\_polars\_vs\_pandas\_median} $= 25.668$). Validating the
+unfiltered frame fails for both schemas with \texttt{SchemaErrors}, so the
+speedup claim is strictly about the schema-valid subset
+(\texttt{results/phase4\_pandera\_polars.json}).
+Figure~\ref{fig:validation} plots the same timing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_validation_timing.pdf}
+\caption{Validation timing: Pandera rows/s on pandas (165,765) vs Polars
+(4,254,901), $25.67\times$ median speedup, timed on the 200,445-row
+schema-valid subset of the seed~31 dataset. Source:
+\texttt{docs/fig/fig8\_*.svg}.}
+\label{fig:validation}
+\end{figure}
+
+\section{Contributions}
+\begin{enumerate}
+\item A seeded fault-injection generator (12 faults, 4 profiles) that writes
+truth from its own fee arithmetic before mutation and never calls the
+pipeline code under test.
+\item A per-fault routing breakdown for exact-rule reconciliation, so a
+single match rate cannot hide which fault classes route correctly
+(Table~\ref{tab:rq1}, labelled as offline consistency).
+\item A baseline ladder for matching (exact-only, exact plus bank-fuzzy,
+rule score, logistic) scored under one held-out seed discipline, with a
+pre-registered kill gate for the matcher --- which triggered, and is
+reported as the headline negative result rather than tuned away
+(Section~\ref{sec:killgate}).
+\item A measured scale report (1M/5M/12M) giving wall time, peak memory, and
+false promotions next to precision and recall for the offline scorer path,
+with every point measured and none extrapolated (Table~\ref{tab:scale}).
+\item A reproducibility pack (Section~9) with generator, scorer, a clean
+synthetic sample, and truth only. No row-level third-party data.
+\end{enumerate}
+
+\section{Limitations}
+\begin{enumerate}
+\item \textbf{Synthetic-only ground truth.} There is no independent
+real-world accuracy measurement, and none is claimed. Paired gateway and
+bank data does not exist in public.
+\item \textbf{Offline scorer shares generator semantics.} The offline exact
+evaluator mirrors the same fee arithmetic and routing rules the generator
+used to write truth. Perfect precision/recall there (P $=$ R $= 1.0$ on the
+RQ1 profiles and at small scale) is consistency between generator and
+scorer, not accuracy against the world. RQ1 and RQ3 tables say this
+explicitly; the Spark pipeline is not measured by those tables.
+\item \textbf{Single currency, limited gateways.} The generator is INR-only
+(F10 is a deliberate mismatch fault, not multi-currency support) and models
+four providers with fixed lag/SLA windows. Results do not transfer to
+multi-currency or other-gateway settings without new runs.
+\item \textbf{One fault per transaction.} Each base transaction carries at
+most one fault by construction. Interactions between faults (for example id
+damage plus missing bank evidence) are out of scope.
+\item \textbf{Fixed fee and merchant universe.} Eight merchants, six
+instruments, two rate-card versions, one merchant override pair on v2 in
+the base generator. Unseen-merchant data exists only as the Phase~3 seed~8
+population (\texttt{merch\_201}--\texttt{merch\_208}); it is not a general
+unseen-merchant guarantee.
+\item \textbf{Hardware-bound scale.} RQ3 wall times and peak RSS describe
+the stated single-node Windows host, chunk size, and offline scorer only.
+\item \textbf{Reconstructed webhook views in offline candidate generation.}
+In the offline ablation harness, webhook provider/UTR/currency fields for
+candidates are reconstructed from truth/settlement rows and deduplicated by
+webhook transaction id. In production the webhook leg may carry NULL
+provider/UTR values, so candidate features depending on those fields need
+guards before any pipeline use; this is one more reason the logistic
+matcher, already killed by the gate, is not enabled
+(\texttt{promotion\_matcher\_enabled} $=$ \texttt{False}).
+\item \textbf{Open placeholders.} Hand-audit disagreement rate (200-row
+protocol, no completed counts in the result files) and candidate-pair
+counts before/after blocking at scale are TBD in this draft. The Zenodo DOI
+is a placeholder (Section~9).
+\end{enumerate}
+
+\section{Reproducibility and data availability}
+The planned Zenodo pack contains \texttt{src/benchmark/generator.py} and
+\texttt{src/benchmark/scorer.py} at the tagged commit plus
+\texttt{scripts/run\_benchmark.py}; one clean synthetic sample dataset
+(webhooks, settlements, bank rows) from a stated seed and profile; the
+matching \texttt{truth.csv} and \texttt{manifest.json}; the blank 200-row
+audit sample template; and the honesty notes in \texttt{docs/BENCHMARKS.md}
+with the paper outline. Excluded by design: any thiru1711-derived row data
+(unlicensed upstream), \texttt{results/} bulk run directories, and
+credentials. The pack must let a reader regenerate every reported table from
+seed + profile + commit. Zenodo DOI: TBD (placeholder; no DOI is claimed in
+this draft).
+
+\begin{thebibliography}{9}
+\bibitem{fellegi1969}
+I.~P. Fellegi and A.~B. Sunter.
+A theory for record linkage.
+\emph{Journal of the American Statistical Association}, 64(328):1183--1210,
+1969.
+
+\bibitem{spark}
+Apache Software Foundation.
+Apache Spark SQL documentation (Spark 3.5.1 SQL function surface, including
+\texttt{levenshtein}).
+Software and documentation.
+
+\bibitem{iceberg}
+Apache Software Foundation.
+Apache Iceberg: open table format for analytic datasets.
+Software and documentation.
+
+\bibitem{txrecon}
+D.~Pillay.
+tx-recon benchmark generator and offline exact-reference scorer:
+\texttt{src/benchmark/generator.py}, \texttt{src/benchmark/scorer.py},
+\texttt{scripts/run\_benchmark.py}, \texttt{scripts/train\_matcher.py}.
+Project software, MIT ADT University.
+\end{thebibliography}
+
+\end{document}
