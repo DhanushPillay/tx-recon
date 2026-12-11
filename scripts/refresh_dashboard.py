@@ -133,26 +133,11 @@ VIZ = {
         "graph.x_axis.title_text": "Month",
         "graph.y_axis.title_text": "Volume (INR)",
     },
-    "top_exceptions": {
-        "table.columns": [
-            {"name": "transaction_id"},
-            {"name": "merchant_id"},
-            {"name": "instrument_type"},
-            {"name": "amount_rupees"},
-            {"name": "reconciliation_status"},
-            {"name": "timestamp_utc"},
-            {"name": "bank_ref_id"},
-        ]
-    },
-    "dlq_recent": {
-        "table.columns": [
-            {"name": "transaction_id"},
-            {"name": "merchant_id"},
-            {"name": "amount_rupees"},
-            {"name": "timestamp_utc"},
-            {"name": "payload_hash"},
-        ]
-    },
+    # Table cards carry no table.columns setting: the name-only entries this
+    # used to set hide every field on Metabase 0.55 ("Every field is hidden
+    # right now"), so the default all-columns table renders instead.
+    "top_exceptions": {},
+    "dlq_recent": {},
 }
 
 ORDER = [
