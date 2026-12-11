@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470" font-family="Inter, Arial, sans-serif">
+<title>Phase 3 matcher: held-out recall</title>
+<text x="24" y="36" font-size="20" fill="#2B2B2B" font-weight="700" text-anchor="start">Phase 3 matcher: held-out recall</text>
+<text x="24" y="58" font-size="13" fill="#8A8A8A" text-anchor="start">candidate-level recall · n=20,000 per seed</text>
+<rect x="24" y="73" width="12" height="12" fill="#7FBFBF"/>
+<text x="42" y="84" font-size="12" fill="#2B2B2B" text-anchor="start">exact-only</text>
+<rect x="179" y="73" width="12" height="12" fill="#E8B93E"/>
+<text x="197" y="84" font-size="12" fill="#2B2B2B" text-anchor="start">rules</text>
+<rect x="334" y="73" width="12" height="12" fill="#E0787A"/>
+<text x="352" y="84" font-size="12" fill="#2B2B2B" text-anchor="start">logistic</text>
+<text x="24" y="108" font-size="13" fill="#E0787A" font-weight="700" text-anchor="start">kill gate: logistic &lt;= rules — not enabled</text>
+<text x="70" y="132" font-size="12" fill="#8A8A8A" text-anchor="start">recall (0-1)</text>
+<line x1="80" y1="340" x2="680" y2="340" stroke="#8A8A8A" stroke-width="1"/>
+<rect x="124" y="158" width="64" height="182" fill="#7FBFBF"/>
+<text x="156" y="152" font-size="11" fill="#2B2B2B" text-anchor="middle">0.958815</text>
+<rect x="198" y="159" width="64" height="181" fill="#E8B93E"/>
+<text x="230" y="153" font-size="11" fill="#2B2B2B" text-anchor="middle">0.953136</text>
+<rect x="272" y="159" width="64" height="181" fill="#E0787A"/>
+<text x="304" y="153" font-size="11" fill="#2B2B2B" text-anchor="middle">0.953101</text>
+<text x="230" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">Held-out seeds 5, 6, 7 (pooled)</text>
+<rect x="424" y="151" width="64" height="189" fill="#7FBFBF"/>
+<text x="456" y="145" font-size="11" fill="#2B2B2B" text-anchor="middle">0.996152</text>
+<rect x="498" y="152" width="64" height="188" fill="#E8B93E"/>
+<text x="530" y="146" font-size="11" fill="#2B2B2B" text-anchor="middle">0.990896</text>
+<rect x="572" y="152" width="64" height="188" fill="#E0787A"/>
+<text x="604" y="146" font-size="11" fill="#2B2B2B" text-anchor="middle">0.990896</text>
+<text x="530" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">Unseen merchants (seed 8)</text>
+<text x="24" y="444" font-size="11" fill="#8A8A8A" text-anchor="start">Offline generator/scorer runs: consistency, NOT Spark pipeline accuracy.</text>
+<text x="748" y="460" font-size="11" fill="#8A8A8A" text-anchor="end">Source: results/matcher_phase3.json</text>
+</svg>
