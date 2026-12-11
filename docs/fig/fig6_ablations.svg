@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470" font-family="Inter, Arial, sans-serif">
+<title>Phase 4 ablations: precision / recall / F1 by arm</title>
+<text x="24" y="36" font-size="20" fill="#2B2B2B" font-weight="700" text-anchor="start">Phase 4 ablations: precision / recall / F1 by arm</text>
+<text x="24" y="58" font-size="13" fill="#8A8A8A" text-anchor="start">n=200,000 · seed 31 · realistic</text>
+<rect x="24" y="91" width="12" height="12" fill="#7FBFBF"/>
+<text x="42" y="102" font-size="12" fill="#2B2B2B" text-anchor="start">precision</text>
+<rect x="179" y="91" width="12" height="12" fill="#E8B93E"/>
+<text x="197" y="102" font-size="12" fill="#2B2B2B" text-anchor="start">recall</text>
+<rect x="334" y="91" width="12" height="12" fill="#E0787A"/>
+<text x="352" y="102" font-size="12" fill="#2B2B2B" text-anchor="start">f1</text>
+<text x="70" y="132" font-size="12" fill="#8A8A8A" text-anchor="start">score (0-1)</text>
+<line x1="70" y1="350" x2="690" y2="350" stroke="#8A8A8A" stroke-width="1"/>
+<rect x="84" y="350" width="38" height="0" fill="#7FBFBF"/>
+<text x="103" y="344" font-size="11" fill="#2B2B2B" text-anchor="middle">0.0000</text>
+<rect x="128" y="350" width="38" height="0" fill="#E8B93E"/>
+<text x="147" y="344" font-size="11" fill="#2B2B2B" text-anchor="middle">0.0000</text>
+<rect x="172" y="350" width="38" height="0" fill="#E0787A"/>
+<text x="191" y="344" font-size="11" fill="#2B2B2B" text-anchor="middle">0.0000</text>
+<text x="147" y="370" font-size="13" fill="#2B2B2B" text-anchor="middle">exact-only</text>
+<text x="147" y="388" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 0</text>
+<rect x="239" y="160" width="38" height="190" fill="#7FBFBF"/>
+<text x="258" y="154" font-size="11" fill="#2B2B2B" text-anchor="middle">1.0000</text>
+<rect x="283" y="160" width="38" height="190" fill="#E8B93E"/>
+<text x="302" y="154" font-size="11" fill="#2B2B2B" text-anchor="middle">1.0000</text>
+<rect x="327" y="160" width="38" height="190" fill="#E0787A"/>
+<text x="346" y="154" font-size="11" fill="#2B2B2B" text-anchor="middle">1.0000</text>
+<text x="302" y="370" font-size="13" fill="#2B2B2B" text-anchor="middle">+bank-fuzzy</text>
+<text x="302" y="388" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 0</text>
+<rect x="394" y="162" width="38" height="188" fill="#7FBFBF"/>
+<text x="413" y="156" font-size="11" fill="#2B2B2B" text-anchor="middle">0.9902</text>
+<rect x="438" y="160" width="38" height="190" fill="#E8B93E"/>
+<text x="457" y="154" font-size="11" fill="#2B2B2B" text-anchor="middle">1.0000</text>
+<rect x="482" y="161" width="38" height="189" fill="#E0787A"/>
+<text x="501" y="155" font-size="11" fill="#2B2B2B" text-anchor="middle">0.9951</text>
+<text x="457" y="370" font-size="13" fill="#2B2B2B" text-anchor="middle">+rules</text>
+<text x="457" y="388" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 1,896</text>
+<rect x="549" y="162" width="38" height="188" fill="#7FBFBF"/>
+<text x="568" y="156" font-size="11" fill="#2B2B2B" text-anchor="middle">0.9903</text>
+<rect x="593" y="160" width="38" height="190" fill="#E8B93E"/>
+<text x="612" y="154" font-size="11" fill="#2B2B2B" text-anchor="middle">1.0000</text>
+<rect x="637" y="161" width="38" height="189" fill="#E0787A"/>
+<text x="656" y="155" font-size="11" fill="#2B2B2B" text-anchor="middle">0.9951</text>
+<text x="612" y="370" font-size="13" fill="#2B2B2B" text-anchor="middle">+logistic</text>
+<text x="612" y="388" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 1,876</text>
+<text x="70" y="408" font-size="12" fill="#8A8A8A" text-anchor="start">arm</text>
+<text x="24" y="444" font-size="11" fill="#8A8A8A" text-anchor="start">Offline generator/scorer runs: consistency, NOT Spark pipeline accuracy.</text>
+<text x="748" y="460" font-size="11" fill="#8A8A8A" text-anchor="end">Source: results/phase4_ablations.json</text>
+</svg>
