@@ -1,0 +1,47 @@
+{
+  "dataset": {
+    "n": 200000,
+    "profile": "realistic",
+    "seed": 31,
+    "settlement_rows_total": 201199
+  },
+  "filter": "timed over generated settlement rows with int-convertible settled_amount_paise > 0 and currency == 'INR' (the rows both schemas accept); dropped rows are the injected F12 drift and F10 USD rows",
+  "full_frame_attempt": {
+    "note": "validating the unfiltered generated frame fails for both schemas (F12 decimal-string amounts / F10 USD currency violate the schemas by design); primary timing above uses the schema-valid subset",
+    "pandas": {
+      "error": "SchemaErrors",
+      "ok": false
+    },
+    "polars": {
+      "error": "SchemaErrors",
+      "ok": false
+    }
+  },
+  "pandas_pandera": {
+    "median_s": 1.2092149999998583,
+    "rows_per_sec": 165764.56626821822,
+    "rows_timed": 200445,
+    "schema": "src/validation/settlement_schema.py:settlement_schema",
+    "times_s": [
+      1.2499050999999781,
+      1.2058294000000842,
+      1.2092149999998583
+    ]
+  },
+  "polars_pandera": {
+    "median_s": 0.04710920000002261,
+    "rows_per_sec": 4254901.378072728,
+    "rows_timed": 200445,
+    "schema": "src/validation/settlement_schema_pl.py:settlement_schema_pl",
+    "times_s": [
+      0.058761900000035894,
+      0.04518099999995684,
+      0.04710920000002261
+    ]
+  },
+  "reps": 3,
+  "rows_dropped_not_schema_valid": 754,
+  "rows_timed_valid": 200445,
+  "rows_total": 201199,
+  "speedup_polars_vs_pandas_median": 25.66834079116771
+}
