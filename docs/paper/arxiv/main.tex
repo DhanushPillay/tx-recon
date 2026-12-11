@@ -97,7 +97,7 @@ sample.) This paper uses one denominator per table and says which.
 \label{sec:methods}
 
 \subsection{System under test}
-The pipeline has three legs converging on one Iceberg table: streaming
+The pipeline has three legs converging on one Iceberg table~\cite{iceberg}: streaming
 webhook ingestion, daily batch reconciliation by
 \texttt{MERGE INTO ... ON transaction\_id} on a Write-Audit-Publish (WAP)
 branch, and bank evidence from MT940 statements. Only two legs may insert;
@@ -107,7 +107,7 @@ a file registry, quarantine, and branch merge only on gate pass, with SLO
 checks. RQ1 scores the exact logic; RQ2 adds a matcher stage downstream of
 exact logic; RQ3 measures the offline exact-reference scorer at scale. The
 offline scorer is a plain-Python mirror of the exact-logic routing in
-\texttt{src/benchmark/scorer.py}; production scoring is Spark 3.5.1 SQL,
+\texttt{src/benchmark/scorer.py}; production scoring is Spark 3.5.1 SQL~\cite{spark},
 with the Python scorer kept as an auditable oracle. Phase~1 offline numbers
 are therefore consistency checks between generator and scorer, not Spark
 pipeline accuracy, and are labelled as such throughout.
@@ -214,10 +214,12 @@ The matcher scores candidate settlement/webhook pairs blocked by
 band, with features including best residual paise/bps under both rate cards,
 cards within tolerance, date delta, id similarity, UTR suffix match,
 instrument match, and currency match (feature order as recorded in
-\texttt{results/phase4\_ablations.json}). String similarity uses normalised
+\texttt{results/phase4\_ablations.json}). Scoring blocked candidate pairs is
+a record-linkage decision problem, whose probabilistic theory dates to
+Fellegi and Sunter~\cite{fellegi1969}. String similarity uses normalised
 Levenshtein distance, $1 - \mathrm{levenshtein}(a,b)/\max(|a|,|b|)$, a
 deviation from Jaro--Winkler chosen because Spark 3.5.1 SQL provides a
-built-in \texttt{levenshtein} function, so scoring stays SQL-only with no
+built-in \texttt{levenshtein} function~\cite{spark}, so scoring stays SQL-only with no
 UDF, whereas \texttt{jaro\_winkler\_similarity} is not available in that SQL
 dialect and Jaro--Winkler would need a custom function in the SQL path.
 Decisions are auto-promote / review / none by a score threshold
@@ -575,7 +577,7 @@ The benchmark pack is archived on Zenodo (version DOI
 \url{https://doi.org/10.5281/zenodo.25084937}, which resolves to the latest
 version). It contains \texttt{src/benchmark/generator.py} and
 \texttt{src/benchmark/scorer.py} at the tagged commit plus
-\texttt{scripts/run\_benchmark.py}; one clean synthetic sample dataset
+\texttt{scripts/run\_benchmark.py}~\cite{txrecon}; one clean synthetic sample dataset
 (webhooks, settlements, bank rows) from a stated seed and profile; the
 matching \texttt{truth.csv} and \texttt{manifest.json}; the blank 200-row
 audit sample template; and the honesty notes in \texttt{docs/BENCHMARKS.md}
