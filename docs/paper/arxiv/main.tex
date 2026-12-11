@@ -9,7 +9,7 @@
 
 \title{Fault sensitivity of exact-rule payment reconciliation
 under a seeded synthetic benchmark}
-\author{Dhanush Pillay\\ MIT ADT University}
+\author{Dhanush Pillay}
 \date{}
 
 \begin{document}
@@ -143,8 +143,9 @@ faults), and \texttt{adversarial} (about $10\times$ realistic on most
 faults). Each run writes \texttt{webhooks.csv}, \texttt{settlements.csv},
 \texttt{bank\_rows.csv}, \texttt{truth.csv}, \texttt{manifest.json}, and
 \texttt{metrics.json}, plus a deterministic 200-row audit sample with blank
-auditor columns. The hand-audit disagreement rate is TBD: no completed audit
-counts are present in the result files used for this draft.
+auditor columns. No hand-audit disagreement rate is reported: the audit
+sample is distributed blank for independent checking, and no completed audit
+counts are present in the result files used for this paper.
 
 \begin{table}[t]
 \centering
@@ -276,8 +277,8 @@ perfect routing recall, which is guaranteed by construction (Section~8),
 but the review rate: as profile fault load rises from stressed to
 adversarial, the fraction predicted not-MATCHED rises from 0.2255 to 0.504
 while consistency stays perfect. Figure~\ref{fig:profiles} plots the same
-tracked runs. A Spark-pipeline RQ1 table replacing the offline evaluator is
-TBD; no Spark per-fault numbers are claimed here.
+tracked runs. RQ1 is answered with the offline evaluator only, and no
+Spark-pipeline per-fault numbers are claimed in this paper.
 
 \begin{figure}[t]
 \centering
@@ -478,8 +479,8 @@ growth to fuzzy-pool amount/merchant/instrument collisions in the
 exact-reference scorer semantics: a missing-bank transaction can consume
 another transaction's unlinked bank row, and recall dips are confined to
 F4/F9/F11. At $n \le 200{,}000$ no false promotions were observed in these
-runs. Candidate-pair counts before and after blocking at each scale are not
-present in the scale result files and are therefore TBD rather than
+runs. Candidate-pair counts before and after blocking at each scale were not
+recorded in the scale result files, so no blocking reduction factor is
 estimated here; the timing and memory columns above are the measured RQ3
 evidence. Wall times are hardware-bound to the stated single-node host
 (Windows, Python 3.11.14) and must not be transferred to other machines.
@@ -561,14 +562,18 @@ provider/UTR values, so candidate features depending on those fields need
 guards before any pipeline use; this is one more reason the logistic
 matcher, already killed by the gate, is not enabled
 (\texttt{promotion\_matcher\_enabled} $=$ \texttt{False}).
-\item \textbf{Open placeholders.} Hand-audit disagreement rate (200-row
-protocol, no completed counts in the result files) and candidate-pair
-counts before/after blocking at scale are TBD in this draft. The Zenodo DOI
-is a placeholder (Section~9).
+\item \textbf{Unmeasured quantities.} No hand-audit disagreement rate is
+reported (the 200-row audit protocol has no completed counts in the result
+files, and the sample is distributed blank), and candidate-pair counts
+before/after blocking at scale were not recorded, so no blocking reduction
+factor is claimed. The benchmark pack is archived on Zenodo (Section~9).
 \end{enumerate}
 
 \section{Reproducibility and data availability}
-The planned Zenodo pack contains \texttt{src/benchmark/generator.py} and
+The benchmark pack is archived on Zenodo (version DOI
+\url{https://doi.org/10.5281/zenodo.25084938}; concept DOI
+\url{https://doi.org/10.5281/zenodo.25084937}, which resolves to the latest
+version). It contains \texttt{src/benchmark/generator.py} and
 \texttt{src/benchmark/scorer.py} at the tagged commit plus
 \texttt{scripts/run\_benchmark.py}; one clean synthetic sample dataset
 (webhooks, settlements, bank rows) from a stated seed and profile; the
@@ -576,9 +581,9 @@ matching \texttt{truth.csv} and \texttt{manifest.json}; the blank 200-row
 audit sample template; and the honesty notes in \texttt{docs/BENCHMARKS.md}
 with the paper outline. Excluded by design: any thiru1711-derived row data
 (unlicensed upstream), \texttt{results/} bulk run directories, and
-credentials. The pack must let a reader regenerate every reported table from
-seed + profile + commit. Zenodo DOI: TBD (placeholder; no DOI is claimed in
-this draft).
+credentials. The pack lets a reader regenerate every reported table from
+seed + profile + commit. A compiled PDF of this paper is added to the same
+record as a new version.
 
 \begin{thebibliography}{9}
 \bibitem{fellegi1969}
@@ -603,7 +608,7 @@ D.~Pillay.
 tx-recon benchmark generator and offline exact-reference scorer:
 \texttt{src/benchmark/generator.py}, \texttt{src/benchmark/scorer.py},
 \texttt{scripts/run\_benchmark.py}, \texttt{scripts/train\_matcher.py}.
-Project software, MIT ADT University.
+Project software.
 \end{thebibliography}
 
 \end{document}
