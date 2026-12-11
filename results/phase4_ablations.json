@@ -1,0 +1,164 @@
+{
+  "arms": {
+    "a_exact_only": {
+      "f1": 0.0,
+      "false_promotions": 0,
+      "fn": 191229,
+      "fp": 0,
+      "n": 200000,
+      "precision": 0.0,
+      "recall": 0.0,
+      "tn": 8771,
+      "tp": 0
+    },
+    "b_bank_fuzzy": {
+      "f1": 1.0,
+      "false_promotions": 0,
+      "fn": 0,
+      "fp": 0,
+      "n": 200000,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 8771,
+      "tp": 191229
+    },
+    "c_rules_promotion": {
+      "decisions": {
+        "auto": 1896,
+        "none": 544,
+        "review": 826
+      },
+      "f1": 0.9950670475655256,
+      "false_promotions": 1896,
+      "fn": 0,
+      "fp": 1896,
+      "n": 200000,
+      "precision": 0.9901825242718446,
+      "promoted_auto": 1896,
+      "promotion_fp_gold_not_matched": 1896,
+      "promotion_tp_gold_matched": 0,
+      "recall": 1.0,
+      "tn": 6875,
+      "tp": 191229
+    },
+    "d_logistic_promotion": {
+      "decisions": {
+        "auto": 1876,
+        "none": 1203,
+        "review": 187
+      },
+      "f1": 0.9951188289352491,
+      "false_promotions": 1876,
+      "fn": 0,
+      "fp": 1876,
+      "n": 200000,
+      "precision": 0.9902850780663369,
+      "promoted_auto": 1876,
+      "promotion_fp_gold_not_matched": 1876,
+      "promotion_tp_gold_matched": 0,
+      "recall": 1.0,
+      "tn": 6895,
+      "tp": 191229
+    }
+  },
+  "arms_definition": {
+    "a_exact_only": "scorer.predict_statuses with bank_rows=[] (bank evidence ignored)",
+    "b_bank_fuzzy": "scorer.predict_statuses with generated bank_rows (linked + fuzzy evidence)",
+    "c_rules_promotion": "arm (b) plus matcher.score_candidates + matcher.decide on unmatched settlement/webhook pairs with Phase-3 rules thresholds; auto => MATCHED",
+    "d_logistic_promotion": "same candidates as (c), score = sigmoid over frozen configs/matcher_logistic.json coefficients (standardized), Phase-3 logistic tau/margin; decide() hard guards unchanged (currency mismatch or cards_within_tolerance==0 never auto); auto => MATCHED"
+  },
+  "bucket_partitioning": {
+    "detail": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.",
+    "reason": "docker daemon unavailable locally",
+    "status": "skipped"
+  },
+  "candidate_generation": {
+    "blocking": "(provider, merchant_id, currency) -> webhook day within provider lag window (generator PROVIDER_WINDOWS) -> gross-amount range from wide band; exact residuals via generator fee_gst_net under v1 and v2 cards",
+    "candidate_rows": 4243,
+    "feature_order": [
+      "residual_paise_best",
+      "residual_bps_best",
+      "cards_within_tolerance",
+      "date_delta_days",
+      "id_similarity",
+      "utr_suffix_match",
+      "instrument_match",
+      "currency_match"
+    ],
+    "lag_source": "src.benchmark.generator.PROVIDER_WINDOWS",
+    "unmatched_settlements": 8391,
+    "unmatched_webhooks": 5352,
+    "webhook_pool_note": "webhook views reconstructed from generator rows (provider/utr/currency from truth/settlement rows, as in scripts/train_matcher.py), deduplicated by webhook transaction_id, restricted to ids not already MATCHED after arm (b)"
+  },
+  "dataset": {
+    "batch_date": "2025-04-05",
+    "counts_by_expected_status": {
+      "EXCEPTION_CURRENCY_MISMATCH": 374,
+      "EXCEPTION_FEE_MISMATCH": 1135,
+      "EXCEPTION_LATE_UNRESOLVED": 376,
+      "EXCEPTION_MISSING_BANK_STATEMENT": 1199,
+      "EXCEPTION_MISSING_WEBHOOK": 5307,
+      "MATCHED": 191229,
+      "PENDING_RECONCILIATION": 380
+    },
+    "counts_by_fault": {
+      "F10_currency_mismatch": 374,
+      "F11_bank_no_link": 1222,
+      "F12_schema_drift": 380,
+      "F1_id_typo": 1616,
+      "F2_id_truncation": 773,
+      "F3_missing_webhook": 2068,
+      "F4_missing_bank": 1199,
+      "F5_late_boundary": 1226,
+      "F6_duplicate_redelivery": 1637,
+      "F7_split_instalment": 1199,
+      "F8_amount_noise": 1539,
+      "F9_rate_card_change": 371,
+      "clean": 186396
+    },
+    "generator_version": "tx-recon-v2-phase1-1",
+    "n": 200000,
+    "period_days": 11,
+    "period_start": "2025-03-25",
+    "profile": "realistic",
+    "rows": {
+      "bank_rows": 198801,
+      "settlements": 201199,
+      "truth": 200000,
+      "webhooks": 198343
+    },
+    "seed": 31,
+    "tolerance_paise": 1,
+    "wide_band_paise": 1000
+  },
+  "kill_gate_note": "Phase 3 kill gate already triggered: logistic held-out R 0.953101 did not beat rules 0.953136 at >=99.9% precision. The logistic arm here is a measurement only; promotion_matcher_enabled stays False and nothing in this script enables it.",
+  "notes": [
+    "Synthetic generator data only (realistic profile); honest arm-level numbers, see population note.",
+    "false_promotions per arm = FP count from scorer.metrics (predicted MATCHED where gold is not MATCHED); arms (c)/(d) also report promotion_tp_gold_matched / promotion_fp_gold_not_matched separately.",
+    "WAP result is recorded via --wap-result from a separate targeted pytest run of the listed tests; this script does not run pipeline tests itself."
+  ],
+  "pandera_polars_results_file": "results/phase4_pandera_polars.json",
+  "population": "One binary MATCHED-vs-not label per generated truth row (n rows). Gold = (expected_final_status == 'MATCHED'). Predicted label is looked up by true_transaction_id in scorer.predict_statuses output for arms (a)/(b), and after arm-specific promotions keyed by settlement transaction_id for arms (c)/(d). Promotions are applied only to settlements still unmatched after arm (b). This arm-level population (all truth rows) differs from Phase 3's candidate-level population in results/matcher_phase3.json (label = true settlement/webhook pair; recall over promotable settlements), so these numbers are not directly comparable to Phase 3.",
+  "thresholds": {
+    "logistic": {
+      "margin_delta": 0.5,
+      "source": "results/matcher_phase3.json config.frozen_logistic (cross-checked vs configs/matcher_logistic.json)",
+      "tau_auto": 0.8598819541038234
+    },
+    "rules": {
+      "margin_delta": 0.1,
+      "source": "results/matcher_phase3.json config.frozen_rules_at_target_precision",
+      "tau_auto": 0.8853333333333334
+    }
+  },
+  "wap_leak_evidence": {
+    "evidence": [
+      "tests/test_pipeline_residual_counts.py::test_a_failure_with_the_wap_leg_off_surfaces_as_itself",
+      "tests/test_pipeline_residual_counts.py::test_the_cleanup_runs_when_it_can",
+      "tests/processing/test_matcher_wiring.py::test_apply_promotions_auto_review_none"
+    ],
+    "note": "Found by grep: test_a_failure_with_the_wap_leg_off_surfaces_as_itself sets WIRED_LEGS='' (WAP off) and asserts the batch's own error surfaces through the finally cleanup instead of UnboundLocalError on an unbound spark; test_the_cleanup_runs_when_it_can asserts drop_batch_temp_views is called; test_apply_promotions_auto_review_none asserts the promotion temp views are dropped in the finally. tests/test_mart_publish_gate.py covers the mart not being published on gate failure but has no temp-view drop assertion.",
+    "ran": true,
+    "result": "pass"
+  }
+}
