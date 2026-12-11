@@ -115,6 +115,10 @@ Not built: Kubernetes manifests. Compose is the supported deployment path.
 
 Security and secret handling: [SECURITY.md](SECURITY.md).
 
+## Paper and benchmark pack
+
+The synthetic payment-reconciliation benchmark pack (generator, offline scorer, and one clean sample dataset) is archived on Zenodo: https://doi.org/10.5281/zenodo.25084938 (concept DOI https://doi.org/10.5281/zenodo.25084937, which resolves to the latest version). The paper itself is in preparation for arXiv (cs.DB). The archived pack is synthetic only and contains no third party row level data.
+
 ## License
 
 CC BY 4.0 — see [LICENSE](LICENSE). Original code, docs, figures
