@@ -1,0 +1,177 @@
+{
+  "caveat": "Scores are generator<->scorer consistency for the offline exact-reference scorer on synthetic generator data, NOT pipeline accuracy.",
+  "chunk_size": 50000,
+  "complete": true,
+  "evaluator": "offline_exact_reference_streaming_scorer (src/benchmark/scorer.py)",
+  "gen_seconds": 280.11,
+  "metrics": {
+    "f1": 0.9999830454480929,
+    "false_match_rate_over_predicted": 1.8305661130308324e-05,
+    "false_promotion_rate_over_truth_nonmatched": 0.00039759925781471874,
+    "false_promotions": 210,
+    "fn": 179,
+    "fp": 210,
+    "n": 12000000,
+    "per_fault": {
+      "F10_currency_mismatch": {
+        "correct": 23816,
+        "n": 23816,
+        "recall": 1.0
+      },
+      "F11_bank_no_link": {
+        "correct": 72385,
+        "n": 72564,
+        "recall": 0.9975332120610771
+      },
+      "F12_schema_drift": {
+        "correct": 24122,
+        "n": 24122,
+        "recall": 1.0
+      },
+      "F1_id_typo": {
+        "correct": 95900,
+        "n": 95900,
+        "recall": 1.0
+      },
+      "F2_id_truncation": {
+        "correct": 48022,
+        "n": 48022,
+        "recall": 1.0
+      },
+      "F3_missing_webhook": {
+        "correct": 120065,
+        "n": 120065,
+        "recall": 1.0
+      },
+      "F4_missing_bank": {
+        "correct": 72453,
+        "n": 72632,
+        "recall": 0.9975355215332085
+      },
+      "F5_late_boundary": {
+        "correct": 71628,
+        "n": 71628,
+        "recall": 1.0
+      },
+      "F6_duplicate_redelivery": {
+        "correct": 96050,
+        "n": 96050,
+        "recall": 1.0
+      },
+      "F7_split_instalment": {
+        "correct": 72115,
+        "n": 72115,
+        "recall": 1.0
+      },
+      "F8_amount_noise": {
+        "correct": 95811,
+        "n": 95811,
+        "recall": 1.0
+      },
+      "F9_rate_card_change": {
+        "correct": 24052,
+        "n": 24083,
+        "recall": 0.9987127849520409
+      },
+      "clean": {
+        "correct": 11183192,
+        "n": 11183192,
+        "recall": 1.0
+      }
+    },
+    "precision": 0.9999816943388697,
+    "recall": 0.9999843965609672,
+    "review_rate": 0.04401158333333333,
+    "tn": 527960,
+    "tp": 11471651
+  },
+  "n": 12000000,
+  "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+  "peak_rss_mb": 4162.2,
+  "per_fault": {
+    "F10_currency_mismatch": {
+      "correct": 23816,
+      "n": 23816,
+      "recall": 1.0
+    },
+    "F11_bank_no_link": {
+      "correct": 72385,
+      "n": 72564,
+      "recall": 0.9975332120610771
+    },
+    "F12_schema_drift": {
+      "correct": 24122,
+      "n": 24122,
+      "recall": 1.0
+    },
+    "F1_id_typo": {
+      "correct": 95900,
+      "n": 95900,
+      "recall": 1.0
+    },
+    "F2_id_truncation": {
+      "correct": 48022,
+      "n": 48022,
+      "recall": 1.0
+    },
+    "F3_missing_webhook": {
+      "correct": 120065,
+      "n": 120065,
+      "recall": 1.0
+    },
+    "F4_missing_bank": {
+      "correct": 72453,
+      "n": 72632,
+      "recall": 0.9975355215332085
+    },
+    "F5_late_boundary": {
+      "correct": 71628,
+      "n": 71628,
+      "recall": 1.0
+    },
+    "F6_duplicate_redelivery": {
+      "correct": 96050,
+      "n": 96050,
+      "recall": 1.0
+    },
+    "F7_split_instalment": {
+      "correct": 72115,
+      "n": 72115,
+      "recall": 1.0
+    },
+    "F8_amount_noise": {
+      "correct": 95811,
+      "n": 95811,
+      "recall": 1.0
+    },
+    "F9_rate_card_change": {
+      "correct": 24052,
+      "n": 24083,
+      "recall": 0.9987127849520409
+    },
+    "clean": {
+      "correct": 11183192,
+      "n": 11183192,
+      "recall": 1.0
+    }
+  },
+  "per_fault_recall": {
+    "F10_currency_mismatch": 1.0,
+    "F11_bank_no_link": 0.9975332120610771,
+    "F12_schema_drift": 1.0,
+    "F1_id_typo": 1.0,
+    "F2_id_truncation": 1.0,
+    "F3_missing_webhook": 1.0,
+    "F4_missing_bank": 0.9975355215332085,
+    "F5_late_boundary": 1.0,
+    "F6_duplicate_redelivery": 1.0,
+    "F7_split_instalment": 1.0,
+    "F8_amount_noise": 1.0,
+    "F9_rate_card_change": 0.9987127849520409,
+    "clean": 1.0
+  },
+  "profile": "realistic",
+  "score_seconds": 234.337,
+  "seed": 21,
+  "write_seconds": 239.939
+}

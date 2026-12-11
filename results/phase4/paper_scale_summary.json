@@ -1,0 +1,146 @@
+{
+  "caveat": "Scores are generator<->scorer consistency for the offline exact-reference scorer on synthetic generator data, NOT pipeline accuracy. The real pipeline was not run in these scale runs.",
+  "environment": {
+    "note": "single Windows workstation, sequential background runs, chunk_size=50000",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.14"
+  },
+  "evaluator": "offline_exact_reference_streaming_scorer (src/benchmark/scorer.py)",
+  "extrapolated": [],
+  "extrapolation_note": "None. The 12M row was measured, not extrapolated: it was attempted only because the 5M run finished comfortably (<10 min), and it completed. No number in 'measured' is an estimate.",
+  "measured": [
+    {
+      "complete": true,
+      "extrapolated_not_measured": false,
+      "gen_seconds": 24.355,
+      "metrics": {
+        "f1": 0.9999979076959129,
+        "false_promotions": 3,
+        "fn": 1,
+        "fp": 3,
+        "precision": 0.9999968615471526,
+        "recall": 0.999998953846862,
+        "review_rate": 0.044115,
+        "tn": 44114,
+        "tp": 955882
+      },
+      "n": 1000000,
+      "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+      "peak_rss_mb": 425.4,
+      "per_fault_recall": {
+        "F10_currency_mismatch": 1.0,
+        "F11_bank_no_link": 0.9998362802881466,
+        "F12_schema_drift": 1.0,
+        "F1_id_typo": 1.0,
+        "F2_id_truncation": 1.0,
+        "F3_missing_webhook": 1.0,
+        "F4_missing_bank": 0.9998354992597467,
+        "F5_late_boundary": 1.0,
+        "F6_duplicate_redelivery": 1.0,
+        "F7_split_instalment": 1.0,
+        "F8_amount_noise": 1.0,
+        "F9_rate_card_change": 0.9990632318501171,
+        "clean": 1.0
+      },
+      "profile": "realistic",
+      "score_seconds": 14.554,
+      "seed": 21,
+      "source_file": "scale_1m_seed21.json",
+      "total_seconds": 58.305,
+      "write_seconds": 19.396
+    },
+    {
+      "complete": true,
+      "extrapolated_not_measured": false,
+      "gen_seconds": 52.276,
+      "metrics": {
+        "f1": 0.999991211458584,
+        "false_promotions": 49,
+        "fn": 35,
+        "fp": 49,
+        "precision": 0.9999897467166999,
+        "recall": 0.9999926762047591,
+        "review_rate": 0.0442086,
+        "tn": 221008,
+        "tp": 4778908
+      },
+      "n": 5000000,
+      "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+      "peak_rss_mb": 1582.8,
+      "per_fault_recall": {
+        "F10_currency_mismatch": 1.0,
+        "F11_bank_no_link": 0.9988468254752726,
+        "F12_schema_drift": 1.0,
+        "F1_id_typo": 1.0,
+        "F2_id_truncation": 1.0,
+        "F3_missing_webhook": 1.0,
+        "F4_missing_bank": 0.998848911399066,
+        "F5_late_boundary": 1.0,
+        "F6_duplicate_redelivery": 1.0,
+        "F7_split_instalment": 1.0,
+        "F8_amount_noise": 1.0,
+        "F9_rate_card_change": 0.9986193293885601,
+        "clean": 1.0
+      },
+      "profile": "realistic",
+      "score_seconds": 97.993,
+      "seed": 21,
+      "source_file": "scale_5m_seed21.json",
+      "total_seconds": 198.289,
+      "write_seconds": 48.02
+    },
+    {
+      "complete": true,
+      "extrapolated_not_measured": false,
+      "gen_seconds": 280.11,
+      "metrics": {
+        "f1": 0.9999830454480929,
+        "false_promotions": 210,
+        "fn": 179,
+        "fp": 210,
+        "precision": 0.9999816943388697,
+        "recall": 0.9999843965609672,
+        "review_rate": 0.04401158333333333,
+        "tn": 527960,
+        "tp": 11471651
+      },
+      "n": 12000000,
+      "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+      "peak_rss_mb": 4162.2,
+      "per_fault_recall": {
+        "F10_currency_mismatch": 1.0,
+        "F11_bank_no_link": 0.9975332120610771,
+        "F12_schema_drift": 1.0,
+        "F1_id_typo": 1.0,
+        "F2_id_truncation": 1.0,
+        "F3_missing_webhook": 1.0,
+        "F4_missing_bank": 0.9975355215332085,
+        "F5_late_boundary": 1.0,
+        "F6_duplicate_redelivery": 1.0,
+        "F7_split_instalment": 1.0,
+        "F8_amount_noise": 1.0,
+        "F9_rate_card_change": 0.9987127849520409,
+        "clean": 1.0
+      },
+      "profile": "realistic",
+      "score_seconds": 234.337,
+      "seed": 21,
+      "source_file": "scale_12m_seed21.json",
+      "total_seconds": 754.386,
+      "write_seconds": 239.939
+    }
+  ],
+  "methodology": [
+    "Generation: iter_dataset_chunks (single continuing RNG stream), CSVs written incrementally; gen/write timed separately with time.perf_counter around chunk generation vs writerows.",
+    "Scoring: iter_predicted_statuses streams the written CSVs (hooks/linked indexes in memory, fuzzy pool as counts, settlements in consecutive groups) and metrics_streaming merges truth in generator order.",
+    "peak_rss_mb: OS-tracked ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring.",
+    "Equivalence: chunked==unchunked rows at n=2000 (test_scale_streaming); streaming files byte-equal to write_dataset; streaming scorer == predict_statuses at n=2000 and metrics identical to in-memory at n=50000 and n=200000 (ad-hoc checks)."
+  ],
+  "notes": [
+    "False promotions grow with n (3 at 1M, 49 at 5M, 210 at 12M): fuzzy-pool amount/merchant/instrument collisions in the exact-reference scorer semantics (a missing-bank transaction can consume another transaction's unlinked bank row). Recall dips are confined to F4/F9/F11. At <=200k no false promotions were observed.",
+    "An earlier 12M pass and first 1M/5M measurements used a fallback end-of-run RSS value; those were superseded by re-runs with the fixed K32 peak API (script fix commit). Metrics are config-deterministic; timings vary by run/machine load and are the re-run values in the per-size JSONs.",
+    "Bulk CSVs were generated under a git-ignored temp directory and are not committed; they are regenerable via scripts/scale_run.py."
+  ],
+  "profile": "realistic",
+  "seed": 21
+}

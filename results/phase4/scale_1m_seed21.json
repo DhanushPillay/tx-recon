@@ -1,0 +1,177 @@
+{
+  "caveat": "Scores are generator<->scorer consistency for the offline exact-reference scorer on synthetic generator data, NOT pipeline accuracy.",
+  "chunk_size": 50000,
+  "complete": true,
+  "evaluator": "offline_exact_reference_streaming_scorer (src/benchmark/scorer.py)",
+  "gen_seconds": 24.355,
+  "metrics": {
+    "f1": 0.9999979076959129,
+    "false_match_rate_over_predicted": 3.138452847361346e-06,
+    "false_promotion_rate_over_truth_nonmatched": 6.800099734796111e-05,
+    "false_promotions": 3,
+    "fn": 1,
+    "fp": 3,
+    "n": 1000000,
+    "per_fault": {
+      "F10_currency_mismatch": {
+        "correct": 1942,
+        "n": 1942,
+        "recall": 1.0
+      },
+      "F11_bank_no_link": {
+        "correct": 6107,
+        "n": 6108,
+        "recall": 0.9998362802881466
+      },
+      "F12_schema_drift": {
+        "correct": 2064,
+        "n": 2064,
+        "recall": 1.0
+      },
+      "F1_id_typo": {
+        "correct": 7932,
+        "n": 7932,
+        "recall": 1.0
+      },
+      "F2_id_truncation": {
+        "correct": 3971,
+        "n": 3971,
+        "recall": 1.0
+      },
+      "F3_missing_webhook": {
+        "correct": 10047,
+        "n": 10047,
+        "recall": 1.0
+      },
+      "F4_missing_bank": {
+        "correct": 6078,
+        "n": 6079,
+        "recall": 0.9998354992597467
+      },
+      "F5_late_boundary": {
+        "correct": 5893,
+        "n": 5893,
+        "recall": 1.0
+      },
+      "F6_duplicate_redelivery": {
+        "correct": 7982,
+        "n": 7982,
+        "recall": 1.0
+      },
+      "F7_split_instalment": {
+        "correct": 6073,
+        "n": 6073,
+        "recall": 1.0
+      },
+      "F8_amount_noise": {
+        "correct": 7937,
+        "n": 7937,
+        "recall": 1.0
+      },
+      "F9_rate_card_change": {
+        "correct": 2133,
+        "n": 2135,
+        "recall": 0.9990632318501171
+      },
+      "clean": {
+        "correct": 931837,
+        "n": 931837,
+        "recall": 1.0
+      }
+    },
+    "precision": 0.9999968615471526,
+    "recall": 0.999998953846862,
+    "review_rate": 0.044115,
+    "tn": 44114,
+    "tp": 955882
+  },
+  "n": 1000000,
+  "peak_rss_how_measured": "ProcessMemoryCounters.PeakWorkingSetSize via kernel32 K32GetProcessMemoryInfo, sampled at end of scoring (OS-tracked peak)",
+  "peak_rss_mb": 425.4,
+  "per_fault": {
+    "F10_currency_mismatch": {
+      "correct": 1942,
+      "n": 1942,
+      "recall": 1.0
+    },
+    "F11_bank_no_link": {
+      "correct": 6107,
+      "n": 6108,
+      "recall": 0.9998362802881466
+    },
+    "F12_schema_drift": {
+      "correct": 2064,
+      "n": 2064,
+      "recall": 1.0
+    },
+    "F1_id_typo": {
+      "correct": 7932,
+      "n": 7932,
+      "recall": 1.0
+    },
+    "F2_id_truncation": {
+      "correct": 3971,
+      "n": 3971,
+      "recall": 1.0
+    },
+    "F3_missing_webhook": {
+      "correct": 10047,
+      "n": 10047,
+      "recall": 1.0
+    },
+    "F4_missing_bank": {
+      "correct": 6078,
+      "n": 6079,
+      "recall": 0.9998354992597467
+    },
+    "F5_late_boundary": {
+      "correct": 5893,
+      "n": 5893,
+      "recall": 1.0
+    },
+    "F6_duplicate_redelivery": {
+      "correct": 7982,
+      "n": 7982,
+      "recall": 1.0
+    },
+    "F7_split_instalment": {
+      "correct": 6073,
+      "n": 6073,
+      "recall": 1.0
+    },
+    "F8_amount_noise": {
+      "correct": 7937,
+      "n": 7937,
+      "recall": 1.0
+    },
+    "F9_rate_card_change": {
+      "correct": 2133,
+      "n": 2135,
+      "recall": 0.9990632318501171
+    },
+    "clean": {
+      "correct": 931837,
+      "n": 931837,
+      "recall": 1.0
+    }
+  },
+  "per_fault_recall": {
+    "F10_currency_mismatch": 1.0,
+    "F11_bank_no_link": 0.9998362802881466,
+    "F12_schema_drift": 1.0,
+    "F1_id_typo": 1.0,
+    "F2_id_truncation": 1.0,
+    "F3_missing_webhook": 1.0,
+    "F4_missing_bank": 0.9998354992597467,
+    "F5_late_boundary": 1.0,
+    "F6_duplicate_redelivery": 1.0,
+    "F7_split_instalment": 1.0,
+    "F8_amount_noise": 1.0,
+    "F9_rate_card_change": 0.9990632318501171,
+    "clean": 1.0
+  },
+  "profile": "realistic",
+  "score_seconds": 14.554,
+  "seed": 21,
+  "write_seconds": 19.396
+}

@@ -21,6 +21,7 @@ import csv
 import json
 import os
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -223,32 +224,53 @@ def _pick_fault(rng: random.Random, probs: dict[str, float]) -> str:
     return rng.choices(list(probs), weights=list(probs.values()))[0]
 
 
-def _typo(true_id: str, rng: random.Random, all_ids: set[str]) -> str:
+def _is_generated_id(candidate: str, n: int) -> bool:
+    """True iff candidate is f"tx_{i:07d}" for some 1 <= i <= n.
+
+    Equivalent to membership in the full id set without materialising it
+    (the set alone would dominate memory at Phase 4 scale). The canonical
+    formatting check matters at the 10M boundary, where a mutated id can
+    have 8 digits but a leading zero.
+    """
+    if not candidate.startswith("tx_"):
+        return False
+    suffix = candidate[3:]
+    if not suffix.isdigit():
+        return False
+    num = int(suffix)
+    return 1 <= num <= n and f"tx_{num:07d}" == candidate
+
+
+def _typo(true_id: str, rng: random.Random, n: int) -> str:
     for _ in range(20):
         pos = rng.randrange(len(true_id))
         ch = true_id[pos]
         if not ch.isdigit():
             continue
         mutated = true_id[:pos] + str((int(ch) + rng.randint(1, 9)) % 10) + true_id[pos + 1 :]
-        if mutated != true_id and mutated not in all_ids:
+        if mutated != true_id and not _is_generated_id(mutated, n):
             return mutated
     return true_id[:-1] + "X"
 
 
-def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
+def _iter_transaction_rows(
+    config: BenchmarkConfig,
+) -> Iterator[tuple[list[dict], list[dict], list[dict], dict]]:
+    """Yield one transaction's (webhooks, settlements, bank_rows, truth).
+
+    Single RNG stream in the original per-transaction order, so chunked
+    consumers are row-identical to the former in-memory generate_dataset.
+    """
     probs = config.resolved_probs()
     rng = random.Random(config.seed)  # noqa: S311 -- seeded synthetic data; reproducibility is the point
     start = date.fromisoformat(config.period_start)
     batch = date.fromisoformat(config.batch_date)
-    all_ids = {f"tx_{i:07d}" for i in range(1, config.n + 1)}
-
-    webhooks: list[dict] = []
-    settlements: list[dict] = []
-    bank_rows: list[dict] = []
-    truth: list[dict] = []
 
     merchants = config.merchants()
     for i in range(1, config.n + 1):
+        tx_webhooks: list[dict] = []
+        tx_settlements: list[dict] = []
+        tx_bank_rows: list[dict] = []
         true_id = f"tx_{i:07d}"
         provider = rng.choices(_PROVIDERS, weights=[0.4, 0.25, 0.2, 0.15])[0]
         merchant = rng.choice(merchants)
@@ -286,7 +308,7 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
         )
 
         if fault == "F1_id_typo":
-            webhook_id = _typo(true_id, rng, all_ids)
+            webhook_id = _typo(true_id, rng, config.n)
             detail = f"webhook_id mutated {true_id}->{webhook_id}"
             expected = "EXCEPTION_MISSING_WEBHOOK"
         elif fault == "F2_id_truncation":
@@ -360,9 +382,9 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
                 "merchant_id": merchant,
                 "instrument_type": instrument,
             }
-            webhooks.append(hook)
+            tx_webhooks.append(hook)
             if fault == "F6_duplicate_redelivery":
-                webhooks.append(dict(hook))
+                tx_webhooks.append(dict(hook))
                 detail = "webhook redelivered identically (2 copies)"
 
         base_row = {
@@ -392,18 +414,18 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
         first_settlement_id = f"set_{true_id}"
         if fault == "F7_split_instalment":
             first_amt = rng.randint(1, obs_settled_total - 1)
-            settlements.append(settlement_row("", first_amt))
-            settlements.append(settlement_row("b", obs_settled_total - first_amt))
+            tx_settlements.append(settlement_row("", first_amt))
+            tx_settlements.append(settlement_row("b", obs_settled_total - first_amt))
             detail = f"settled split into {first_amt} + {obs_settled_total - first_amt} paise"
         elif fault == "F12_schema_drift":
-            settlements.append(
+            tx_settlements.append(
                 settlement_row("", f"{obs_settled_total // 100}.{obs_settled_total % 100:02d}")
             )
         else:
-            settlements.append(settlement_row("", obs_settled_total))
+            tx_settlements.append(settlement_row("", obs_settled_total))
 
         if emit_bank:
-            bank_rows.append(
+            tx_bank_rows.append(
                 {
                     "transaction_id": true_id,
                     "link_tx": bank_link,
@@ -415,7 +437,10 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
                 }
             )
 
-        truth.append(
+        yield (
+            tx_webhooks,
+            tx_settlements,
+            tx_bank_rows,
             {
                 "truth_id": f"truth_{i:07d}",
                 "true_transaction_id": true_id,
@@ -435,15 +460,52 @@ def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
                 "fault_type": fault,
                 "fault_detail": detail,
                 "expected_final_status": expected,
-            }
+            },
         )
 
-    return {
-        "webhooks": webhooks,
-        "settlements": settlements,
-        "bank_rows": bank_rows,
-        "truth": truth,
-    }
+
+def _empty_chunk() -> dict[str, list[dict]]:
+    return {"webhooks": [], "settlements": [], "bank_rows": [], "truth": []}
+
+
+def iter_dataset_chunks(
+    config: BenchmarkConfig, chunk_size: int = 50_000
+) -> Iterator[dict[str, list[dict]]]:
+    """Yield dataset chunks of ``chunk_size`` transactions, one RNG stream.
+
+    Concatenating all chunks is row-identical to ``generate_dataset``.
+    ``chunk_size`` counts transactions (truth rows), not emitted rows.
+    """
+    if chunk_size <= 0:
+        raise ValueError(f"chunk_size must be positive: {chunk_size!r}")
+    chunk = _empty_chunk()
+    count = 0
+    for webhooks, settlements, bank_rows, truth_row in _iter_transaction_rows(config):
+        chunk["webhooks"].extend(webhooks)
+        chunk["settlements"].extend(settlements)
+        chunk["bank_rows"].extend(bank_rows)
+        chunk["truth"].append(truth_row)
+        count += 1
+        if count == chunk_size:
+            yield chunk
+            chunk = _empty_chunk()
+            count = 0
+    if count:
+        yield chunk
+
+
+def generate_dataset_chunked(
+    config: BenchmarkConfig, chunk_size: int = 50_000
+) -> dict[str, list[dict]]:
+    ds = _empty_chunk()
+    for chunk in iter_dataset_chunks(config, chunk_size=chunk_size):
+        for key, rows in chunk.items():
+            ds[key].extend(rows)
+    return ds
+
+
+def generate_dataset(config: BenchmarkConfig) -> dict[str, list[dict]]:
+    return generate_dataset_chunked(config, chunk_size=max(1, config.n))
 
 
 def _write_csv(path: str, cols: list[str], rows: list[dict]) -> None:
@@ -453,19 +515,9 @@ def _write_csv(path: str, cols: list[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def write_dataset(ds: dict[str, list[dict]], config: BenchmarkConfig, out_dir: str) -> str:
-    os.makedirs(out_dir, exist_ok=True)
-    _write_csv(os.path.join(out_dir, "webhooks.csv"), WEBHOOK_COLS, ds["webhooks"])
-    _write_csv(os.path.join(out_dir, "settlements.csv"), SETTLEMENT_COLS, ds["settlements"])
-    _write_csv(os.path.join(out_dir, "bank_rows.csv"), BANK_COLS, ds["bank_rows"])
-    _write_csv(os.path.join(out_dir, "truth.csv"), TRUTH_COLS, ds["truth"])
-
-    by_fault: dict[str, int] = {}
-    by_status: dict[str, int] = {}
-    for t in ds["truth"]:
-        by_fault[t["fault_type"]] = by_fault.get(t["fault_type"], 0) + 1
-        by_status[t["expected_final_status"]] = by_status.get(t["expected_final_status"], 0) + 1
-
+def _build_manifest(
+    config: BenchmarkConfig, by_fault: dict[str, int], by_status: dict[str, int]
+) -> dict:
     manifest = {
         "generator_version": GENERATOR_VERSION,
         "seed": config.seed,
@@ -486,10 +538,66 @@ def write_dataset(ds: dict[str, list[dict]], config: BenchmarkConfig, out_dir: s
     }
     if config.merchant_pool is not None:
         manifest["merchant_pool"] = list(config.merchant_pool)
+    return manifest
+
+
+def _write_manifest(manifest: dict, out_dir: str) -> str:
     manifest_path = os.path.join(out_dir, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, sort_keys=True)
     return manifest_path
+
+
+def write_dataset(ds: dict[str, list[dict]], config: BenchmarkConfig, out_dir: str) -> str:
+    os.makedirs(out_dir, exist_ok=True)
+    _write_csv(os.path.join(out_dir, "webhooks.csv"), WEBHOOK_COLS, ds["webhooks"])
+    _write_csv(os.path.join(out_dir, "settlements.csv"), SETTLEMENT_COLS, ds["settlements"])
+    _write_csv(os.path.join(out_dir, "bank_rows.csv"), BANK_COLS, ds["bank_rows"])
+    _write_csv(os.path.join(out_dir, "truth.csv"), TRUTH_COLS, ds["truth"])
+
+    by_fault: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    for t in ds["truth"]:
+        by_fault[t["fault_type"]] = by_fault.get(t["fault_type"], 0) + 1
+        by_status[t["expected_final_status"]] = by_status.get(t["expected_final_status"], 0) + 1
+    return _write_manifest(_build_manifest(config, by_fault, by_status), out_dir)
+
+
+def write_dataset_streaming(config: BenchmarkConfig, out_dir: str, chunk_size: int = 50_000) -> str:
+    """Generate chunk-by-chunk and write CSVs incrementally.
+
+    Files (and manifest) are identical to ``write_dataset(generate_dataset(...))``
+    for the same config; no full dataset is held in memory.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    by_fault: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    handles = [
+        open(os.path.join(out_dir, name), "w", newline="", encoding="utf-8")  # noqa: SIM115
+        for name in ("webhooks.csv", "settlements.csv", "bank_rows.csv", "truth.csv")
+    ]
+    writers = []
+    try:
+        for fh, cols in zip(
+            handles, (WEBHOOK_COLS, SETTLEMENT_COLS, BANK_COLS, TRUTH_COLS), strict=True
+        ):
+            writer = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+            writer.writeheader()
+            writers.append(writer)
+        webhook_w, settlement_w, bank_w, truth_w = writers
+        for chunk in iter_dataset_chunks(config, chunk_size=chunk_size):
+            webhook_w.writerows(chunk["webhooks"])
+            settlement_w.writerows(chunk["settlements"])
+            bank_w.writerows(chunk["bank_rows"])
+            truth_w.writerows(chunk["truth"])
+            for t in chunk["truth"]:
+                by_fault[t["fault_type"]] = by_fault.get(t["fault_type"], 0) + 1
+                status = t["expected_final_status"]
+                by_status[status] = by_status.get(status, 0) + 1
+    finally:
+        for fh in handles:
+            fh.close()
+    return _write_manifest(_build_manifest(config, by_fault, by_status), out_dir)
 
 
 def sample_audit_rows(truth: list[dict], n: int = 200, seed: int = 42) -> list[dict]:
