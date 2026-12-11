@@ -60,29 +60,6 @@ def score_match(
     return 0.2 + 0.75 * _sigmoid((excess - 10) / 20.0)
 
 
-def should_downgrade(
-    amount_paise: int,
-    settled_amount_paise: int,
-    instrument_type: str,
-    merchant_id: str | None,
-    settlement_date: str | None,
-    *,
-    tau: float = DEFAULT_TAU,
-    fee_engine=None,
-) -> bool:
-    return (
-        score_match(
-            amount_paise,
-            settled_amount_paise,
-            instrument_type,
-            merchant_id,
-            settlement_date,
-            fee_engine=fee_engine,
-        )
-        >= tau
-    )
-
-
 def score_match_sql(
     fee_engine,
     w_amount="t2.amount_paise",
