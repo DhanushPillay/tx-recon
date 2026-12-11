@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470" font-family="Inter, Arial, sans-serif">
+<title>Measured scale: total time and peak RSS vs n</title>
+<text x="24" y="36" font-size="20" fill="#2B2B2B" font-weight="700" text-anchor="start">Measured scale: total time and peak RSS vs n</text>
+<text x="24" y="58" font-size="13" fill="#8A8A8A" text-anchor="start">All plotted values measured, none extrapolated</text>
+<text x="70" y="138" font-size="14" fill="#2B2B2B" font-weight="700" text-anchor="start">Total time</text>
+<text x="70" y="156" font-size="12" fill="#8A8A8A" text-anchor="start">total_seconds (s)</text>
+<line x1="70" y1="340" x2="370" y2="340" stroke="#8A8A8A" stroke-width="1"/>
+<rect x="92" y="328" width="56" height="12" fill="#7FBFBF"/>
+<text x="120" y="322" font-size="12" fill="#2B2B2B" text-anchor="middle">58.3</text>
+<text x="120" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">1M</text>
+<text x="120" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 3</text>
+<rect x="192" y="299" width="56" height="41" fill="#7FBFBF"/>
+<text x="220" y="293" font-size="12" fill="#2B2B2B" text-anchor="middle">198.3</text>
+<text x="220" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">5M</text>
+<text x="220" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 49</text>
+<rect x="292" y="183" width="56" height="157" fill="#7FBFBF"/>
+<text x="320" y="177" font-size="12" fill="#2B2B2B" text-anchor="middle">754.4</text>
+<text x="320" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">12M</text>
+<text x="320" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 210</text>
+<text x="400" y="138" font-size="14" fill="#2B2B2B" font-weight="700" text-anchor="start">Peak RSS</text>
+<text x="400" y="156" font-size="12" fill="#8A8A8A" text-anchor="start">peak RSS (MB)</text>
+<line x1="400" y1="340" x2="700" y2="340" stroke="#8A8A8A" stroke-width="1"/>
+<rect x="422" y="324" width="56" height="16" fill="#E0787A"/>
+<text x="450" y="318" font-size="12" fill="#2B2B2B" text-anchor="middle">425.4</text>
+<text x="450" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">1M</text>
+<text x="450" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 3</text>
+<rect x="522" y="280" width="56" height="60" fill="#E0787A"/>
+<text x="550" y="274" font-size="12" fill="#2B2B2B" text-anchor="middle">1,582.8</text>
+<text x="550" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">5M</text>
+<text x="550" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 49</text>
+<rect x="622" y="183" width="56" height="157" fill="#E0787A"/>
+<text x="650" y="177" font-size="12" fill="#2B2B2B" text-anchor="middle">4,162.2</text>
+<text x="650" y="360" font-size="13" fill="#2B2B2B" text-anchor="middle">12M</text>
+<text x="650" y="378" font-size="11" fill="#8A8A8A" text-anchor="middle">FP 210</text>
+<text x="70" y="398" font-size="12" fill="#8A8A8A" text-anchor="start">rows (n)</text>
+<text x="24" y="444" font-size="11" fill="#8A8A8A" text-anchor="start">Offline generator/scorer runs: consistency, NOT Spark pipeline accuracy.</text>
+<text x="748" y="460" font-size="11" fill="#8A8A8A" text-anchor="end">Source: results/phase4/paper_scale_summary.json</text>
+</svg>
