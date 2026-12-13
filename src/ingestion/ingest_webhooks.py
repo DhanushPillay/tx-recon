@@ -335,6 +335,7 @@ def run_ingestion():
             f"OR t.reconciliation_status = '{PENDING_RECONCILIATION}') THEN "
             "UPDATE SET t.amount_paise = s.amount_paise, t.gateway_status = s.gateway_status, "
             "t.timestamp_utc = s.timestamp_utc, t.merchant_id = s.merchant_id, "
+            "t.instrument_type = s.instrument_type, t.currency = s.currency, "
             "t.processing_run_id = s.processing_run_id, "
             f"t.reconciliation_status = '{PENDING_RECONCILIATION}', t.ingested_at = s.ingested_at "
             # Second WHEN MATCHED, so it only sees rows the first one declined:
