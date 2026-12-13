@@ -27,7 +27,7 @@ Exclude — third-party-derived, unlicensed upstream
 3. New upload → fill title/creators from `.zenodo.json` → license
    **CC-BY-4.0** → keywords: reconciliation, apache-iceberg, trino.
 4. Description: one-leg-real pattern (gateway real, settlement derived),
-   89.88% mix on 9805-row 10k sample; 89.98% on 12.6M local run (unarchived).
+   89.88% mix on 9805-row 10k sample; 87.97% pipeline end-to-end on the 12.6M local run (89.98% loader-plan arithmetic; JSON unarchived).
 5. Publish → copy the DOI back into `README.md` + this file.
 
 ## Why the rows stay out
