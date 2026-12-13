@@ -39,8 +39,11 @@ synthetic data, not as real-world accuracy.
   old loader's `sha256(seed|tx) % 100` bucket plan,
   `(196 + 8617) / (9805 - 492) = 0.94631`. It must never be presented as
   accuracy. It is a sample-mix check.
-- Two denominators circulate for the old sample (end-to-end 89.98% with
-  orphans in the denominator; joined 94.71% without). The paper uses one
+- Two denominators circulate for the 12.6M full-file run: pipeline MERGE
+  end-to-end 87.97% with orphans in the denominator (joined 92.60%
+  without); the `recon_accuracy.py` loader-plan harness reads 89.98% /
+  94.71% on the same files because it dedups latest-wins where the
+  pipeline fold sums duplicate settlements. The paper uses one
   denominator per table and says which.
 
 ## Research questions
