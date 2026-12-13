@@ -19,7 +19,12 @@ from src.common.schemas import (
     TERMINAL_STATUSES,
 )
 from src.common.settings import get_settings
-from src.processing.fee_engine import _merge_merchants, get_fee_engine, gst_pct_to_bps
+from src.processing.fee_engine import (
+    _effective_merchants,
+    _merge_merchants,
+    get_fee_engine,
+    gst_pct_to_bps,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -215,18 +220,21 @@ def _append_leg(fee_cases, gst_cases, tol_cases, pred, amount_col, mdr_bps, gst_
 
 
 def _versioned_wrap(cards, top_merchants, date_col, build):
+    # Mirror of FeeEngine._lookup: effective merchants per card via
+    # _effective_merchants (top-level under the card's own, explicit-empty
+    # v1 stays empty).
     per = []
     for card in reversed(cards):
         eff_from_esc = _sql_str(card.get("effective_from", "1970-01-01"))
         card_eff = dict(card)
-        card_eff["merchants"] = _merge_merchants(top_merchants, card.get("merchants", {}))
+        card_eff["merchants"] = _effective_merchants(card, top_merchants)
         cond = f"{date_col} >= '{eff_from_esc}'"
         per.append((cond, build(card_eff)))
     first_eff = dict(cards[0])
-    first_eff["merchants"] = _merge_merchants(top_merchants, cards[0].get("merchants", {}))
+    first_eff["merchants"] = _effective_merchants(cards[0], top_merchants)
     first = build(first_eff)
     latest_eff = dict(cards[-1])
-    latest_eff["merchants"] = _merge_merchants(top_merchants, cards[-1].get("merchants", {}))
+    latest_eff["merchants"] = _effective_merchants(cards[-1], top_merchants)
     latest = build(latest_eff)
     null_cond = f"to_date({date_col}, 'yyyy-MM-dd') IS NULL"
     return tuple(
@@ -309,13 +317,15 @@ def _single_card(fee_engine) -> dict:
     cards = getattr(fee_engine, "rate_cards", None)
     if cards and len(cards) == 1:
         card = dict(cards[0])
+        card["merchants"] = _effective_merchants(cards[0], top_merchants)
     else:
         card = {
             "default": fee_engine.get_default_rate(),
             "instruments": fee_engine.config.get("instruments", {}),
-            "merchants": {},
+            # No built cards to inherit from: top-level merchants are the
+            # only merchant rates this config declares.
+            "merchants": _merge_merchants(top_merchants, {}),
         }
-    card["merchants"] = _merge_merchants(top_merchants, card.get("merchants", {}) or {})
     return card
 
 
@@ -764,13 +774,16 @@ def run_reconciliation(date_str: str | None = None) -> dict[str, int | float]:
             f"reconciliation_status = '{s}'"
             for s in (*PLACEHOLDER_STATUSES, PENDING_RECONCILIATION)
         )
+        # Age against the batch date, not the wall clock: a backfill or a
+        # replay of an old batch must age rows exactly as the original run
+        # did, or the same input produces different statuses by run date.
         _late_pred = (
             f"({_unresolved_in}) AND {webhook_date_sql('t.timestamp_utc')} "
-            f"< date_sub(current_date(), {int(_global_days)})"
+            f"< date_sub(to_date('{_sql_str(date_str)}'), {int(_global_days)})"
         )
         _late_update_pred = (
             f"({_unresolved_in}) AND {webhook_date_sql('timestamp_utc')} "
-            f"< date_sub(current_date(), {int(_global_days)})"
+            f"< date_sub(to_date('{_sql_str(date_str)}'), {int(_global_days)})"
         )
         _late_n = spark.sql(f"SELECT COUNT(*) AS n FROM {table} t WHERE {_late_pred}").collect()[0][
             "n"
@@ -803,7 +816,7 @@ def run_reconciliation(date_str: str | None = None) -> dict[str, int | float]:
                 f"SELECT COUNT(*) AS n FROM {table} t "
                 f"JOIN bank_settlements s ON s.transaction_id = t.transaction_id "
                 f"WHERE t.reconciliation_status = '{EXCEPTION_MISSING_WEBHOOK}' "
-                f"AND DATEDIFF(to_date({_sql_str(date_str)}), to_date(s.settlement_date)) "
+                f"AND DATEDIFF(to_date('{_sql_str(date_str)}'), to_date(s.settlement_date)) "
                 f"BETWEEN 0 AND ({_lag_case})"
             ).collect()[0]["n"]
             or 0
