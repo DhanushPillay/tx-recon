@@ -75,6 +75,18 @@ def _merge_merchants(top: dict, card: dict) -> dict:
     return {m: {**(top.get(m) or {}), **(card.get(m) or {})} for m in {*top, *card}}
 
 
+def _effective_merchants(card: dict, top_merchants: dict) -> dict:
+    # Top-level merchants are live defaults merged UNDER a card's own: a
+    # runtime top-level mutation still applies to a card that declares
+    # merchants. The one exception is an explicitly declared empty set
+    # (v1 declares `merchants: {}`): that card had no negotiated overrides,
+    # so today's top-level rates must not leak into historical settlements.
+    declared = card.get("merchants") or {}
+    if not declared and card.get("_merchants_declared"):
+        return {}
+    return _merge_merchants(top_merchants or {}, declared)
+
+
 def gst_pct_to_bps(gst_pct: float | int | str) -> int:
     return int((Decimal(str(gst_pct)) * 100).to_integral_value(rounding=ROUND_HALF_UP))
 
@@ -226,6 +238,7 @@ class FeeEngine:
             cards = []
             for card in history:
                 c = dict(card)
+                c["_merchants_declared"] = "merchants" in c
                 c.setdefault("default", self.config.get("default", {}))
                 c.setdefault("instruments", self.config.get("instruments", {}))
                 c.setdefault("merchants", self.config.get("merchants", {}))
@@ -288,7 +301,10 @@ class FeeEngine:
     def _lookup(
         card: dict, instrument_type: str, merchant_id: str | None, top_merchants: dict
     ) -> dict:
-        merchants = _merge_merchants(top_merchants, card.get("merchants", {}) or {})
+        # Effective merchants: the card's own wins; top-level fills under it,
+        # except an explicitly empty card (v1) which stays empty so today's
+        # overrides never apply to historical settlements.
+        merchants = _effective_merchants(card, top_merchants)
         if merchant_id and merchant_id in merchants:
             merchant_rates = merchants[merchant_id]
             if instrument_type in merchant_rates:
