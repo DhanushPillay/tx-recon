@@ -70,7 +70,7 @@ Replay the same `transaction_id` twice in a Kafka micro-batch. Within-batch `dro
 
 ### Duplicate settlement
 
-Add two rows with the same `transaction_id` and different `settlement_date` in one CSV. Pandera quarantines schema-invalid rows; intra-file duplicates pass validation (`unique=False` by design — uniqueness would quarantine whole files) and pre-MERGE `WINDOW row_number() ORDER BY settlement_date DESC` keeps the latest. Check `count(batch_*) == settlement_rows_deduped`.
+Add two rows with the same `transaction_id` and different `settlement_date` in one CSV. Pandera quarantines schema-invalid rows; intra-file duplicates pass validation (`unique=False` by design — uniqueness would quarantine whole files). Byte-identical redeliveries collapse pre-MERGE, then `fold_settlements` sums the remaining rows per transaction, so split instalments reconcile as one settled amount — but a duplicate regenerated with a fresh `bank_ref_id` sums to double and reads as a fee mismatch. Check `count(batch_*) == settlement_rows_deduped`.
 
 ### Late correction
 
@@ -99,7 +99,7 @@ The pipeline is idempotent. Re-running over the same settlement files converges 
   `quarantine_*.csv` marker, and re-run the pipeline; only validated rows reach
   the MERGE (Write-Audit-Publish). `curated_*.csv` is what Spark actually read — inspect it when debugging a MERGE.
 - **Bank leg re-run:** the leg runs inside `run_reconciliation` after the main MERGE, reading `data/statement_<YYYYMMDD>.sta`. It is idempotent (`MERGE ... WHEN MATCHED AND status=MATCHED`) and skips with a warning when the statement file is absent, so re-running the batch with a corrected MT940 is enough. Orphans are counted, not statused.
-- **SLO/SLA knobs:** `MATCH_RATE_SLO` (default `0.95`) fails the batch in `strict_slo` mode; `LATE_SLA_DAYS` (env, default from `config/providers.yaml`) is the single late threshold and flips aged `MISSING_WEBHOOK` / `PENDING_RECONCILIATION` rows to `LATE_UNRESOLVED`. That sweep reads the target table, so it ages rows from earlier batches too. `missing_within_lag` still uses the per-provider `lag_days` from `config/providers.yaml`, because it is a judgement about a specific row's bank. Late marking emits `late_unresolved_marked` + `missing_within_lag` gauges after the sweep commits.
+- **SLO/SLA knobs:** `MATCH_RATE_SLO` (default `0.95`) fails the batch in `strict_slo` mode; `LATE_SLA_DAYS` (env, default from `config/providers.yaml`) is the single late threshold and flips aged `MISSING_WEBHOOK` / `PENDING_RECONCILIATION` rows to `LATE_UNRESOLVED`. Ageing is measured against the batch date (`date_sub(to_date(<batch_date>), LATE_SLA_DAYS)`), never the wall clock, so replaying an old batch reproduces the original statuses. That sweep reads the target table, so it ages rows from earlier batches too. `missing_within_lag` still uses the per-provider `lag_days` from `config/providers.yaml`, because it is a judgement about a specific row's bank. Late marking emits `late_unresolved_marked` + `missing_within_lag` gauges after the sweep commits.
 
 ## Oncall
 
