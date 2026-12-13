@@ -31,9 +31,12 @@ Therefore `FP` after `R_tau` is a subset of `B`, monotone non-increasing.
 - Harness gate: `match_rate >= 85%` on the 10k real sample (`tests/performance/test_recon_accuracy.py`, measured 94.6%).
 - Real-data expectation (different gate): the thiru loader mix is ~10%
   exceptions by design ([thiru1711/Financial_Transactions](https://huggingface.co/datasets/thiru1711/Financial_Transactions)),
-  so production MERGE targets match rate ≥ 85%, not F1=1.0. Measured 89.98%
-  end-to-end (12.6M rows) and ~94.7% on tx-ordered bench slices. A real-data
-  89–95% is the mix working, not the matcher failing — compare against the
+  so production MERGE targets match rate ≥ 85%, not F1=1.0. Measured 87.97%
+  end-to-end through the pipeline MERGE (12.6M rows; 89.98% is the
+  `recon_accuracy.py` loader-plan arithmetic over the same files — see
+  `docs/BENCHMARKS.md`, "Which denominator") and ~94.7% joined on
+  tx-ordered bench slices. A real-data
+  88–95% is the mix working, not the matcher failing — compare against the
   loader's known buckets, never against 1.0.
 - Base `M` already achieves `FP==0` on the property draws. With `DEFAULT_TAU=0.9`, `score_match==0.95` only on merchant-rate disagreement (default says MATCH, merchant says MISMATCH). No `A` row is demoted, so `R_tau` is identity on the harness. The invariant `FP(R_tau(M))==0` holds.
 - If merchant rates drift in production, `R_tau` can recover FP that a default-only MERGE would introduce, at the cost of possible recall loss. FP never increases.
