@@ -9,6 +9,9 @@ monthly volume, and a top-exceptions / DLQ worklist (see `LAYOUT` in
 > Dashboard data comes from the real-data 12M run: 12,635,227 deduped settlement
 > rows, MATCHED 11,115,704 (87.97% end-to-end, 92.60% joined), 887,543 fee
 > mismatches, 631,980 late-unresolved orphans. See `docs/REAL_DATA.md`.
+> The 89.98% in older docs is `recon_accuracy.py` loader-plan arithmetic
+> over the same files, not this pipeline count — see `docs/BENCHMARKS.md`,
+> "Which denominator".
 > Screenshots in `docs/img/dash-*.png` are taken from this dashboard over the
 > 12M run above; re-shoot after `scripts/refresh_dashboard.py` if card SQL changes.
 
