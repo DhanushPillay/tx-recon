@@ -87,7 +87,7 @@ def _run_with_collects(
                 collect=MagicMock(return_value=[{"provider": "generic"}])
             ),
             "UPDATE ": None,
-            "date_sub(current_date()": MagicMock(collect=MagicMock(return_value=[{"n": late_n}])),
+            "date_sub(to_date(": MagicMock(collect=MagicMock(return_value=[{"n": late_n}])),
             "BETWEEN 0 AND": MagicMock(collect=MagicMock(return_value=[{"n": lag_n}])),
             "AS scope": MagicMock(collect=MagicMock(return_value=count_collect)),
             "'dlq'": MagicMock(
@@ -287,6 +287,10 @@ def test_run_reconciliation_wiring(
     assert len(update_sqls) == 1
     assert "EXCEPTION_LATE_UNRESOLVED" in update_sqls[0]
     assert "PENDING_RECONCILIATION" in update_sqls[0]
+    # Ageing is pinned to the batch date, never the wall clock, so a replay
+    # of this batch reproduces the same statuses on any later run date.
+    assert "to_date('2025-04-02')" in update_sqls[0]
+    assert "current_date()" not in update_sqls[0]
     late_merges = [
         c[0][0]
         for c in mock_spark.sql.call_args_list
