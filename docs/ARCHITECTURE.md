@@ -119,7 +119,7 @@ This means a credit card payment from `merch_001` (180 bps) is reconciled differ
 Calendar-date joins create false MISSINGs (cross-midnight cutoffs, holidays, multi-day cycles). Every settlement belongs to a provider batch `{provider}:{batch_date}` defined in `config/providers.yaml` (see `src/processing/batches.py`):
 
 - `lag_days` — webhook..settlement window still considered on-time (used for `within_lag` and the `missing_within_lag` gauge).
-- `late_sla_days` — MISSING or `PENDING_RECONCILIATION` rows older than this flip to `LATE_UNRESOLVED`. One global threshold (default 7, overridden by env `LATE_SLA_DAYS`), because the sweep reads the target table and has no provider to read per row. `lag_days` stays per-provider: it is a judgement about a specific row's bank.
+- `late_sla_days` — MISSING or `PENDING_RECONCILIATION` rows older than this flip to `LATE_UNRESOLVED`. One global threshold (default 7, overridden by env `LATE_SLA_DAYS`), because the sweep reads the target table and has no provider to read per row. Ageing is measured from the batch date, not the run date, so backfills and replays are reproducible. `lag_days` stays per-provider: it is a judgement about a specific row's bank.
 - `cadence`/`cutoff` — documents expected drop frequency and rail cut-off (e.g. Razorpay `22:00 Asia/Kolkata`).
 
 The settlement adapter stamps `provider` into the canonical row; `_settlement_source` and the late-SLA MERGE consult `load_providers`/`provider_spec` so each provider's rows are evaluated against its own window. The `missing_within_lag` gauge is computed before the late-SLA MERGE (which consumes MISSING rows) and is excluded from `check_batch_drift`.
