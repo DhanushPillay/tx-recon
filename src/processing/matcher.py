@@ -51,10 +51,9 @@ import re
 from dataclasses import dataclass
 
 from src.processing.batches import load_providers, provider_spec
-from src.processing.fee_engine import get_fee_engine
+from src.processing.fee_engine import _effective_merchants, get_fee_engine
 from src.processing.reconcile import (
     _build_single_card_fee_sql,
-    _merge_merchants,
     _qualified_table,
     _single_card,
     _sql_str,
@@ -175,7 +174,7 @@ def candidate_pairs_sql(
     residual_exprs: list[str] = []
     for i, card in enumerate(cards):
         merged = dict(card)
-        merged["merchants"] = _merge_merchants(top_merchants, card.get("merchants", {}) or {})
+        merged["merchants"] = _effective_merchants(card, top_merchants)
         fee_sql, gst_sql, _ = _build_single_card_fee_sql(
             merged, "w.amount_paise", "s.instrument_type", "s.merchant_id"
         )
