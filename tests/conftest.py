@@ -16,6 +16,10 @@ def _reset_singletons(monkeypatch):
     import src.common.settings as settings_mod
     import src.processing.fee_engine as fee_mod
 
+    # pipeline.main() mirrors .env into os.environ (setdefault), so a local
+    # MATCH_RATE_SLO=0.85 leaks into every later test in the process. Tests
+    # that need a specific SLO set it themselves; start each one unset.
+    monkeypatch.delenv("MATCH_RATE_SLO", raising=False)
     monkeypatch.setattr(settings_mod, "_settings", None)
     monkeypatch.setattr(fee_mod, "_fee_engine", None)
     yield
