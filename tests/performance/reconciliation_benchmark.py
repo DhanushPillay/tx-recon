@@ -80,6 +80,7 @@ def _bench_ddl(spark, table_name, merge_mode="mor"):
             bank_ref_id string,
             ingested_at timestamp
         ) USING iceberg
+        PARTITIONED BY (bucket(16, transaction_id))
         TBLPROPERTIES (
             'write.target-file-size-bytes' = '67108864',
             'write.parquet.compression-codec' = 'snappy',
@@ -170,8 +171,13 @@ def create_settlement_data_real(spark, table_name, update_fraction):
         f"({update_fraction * 100:.0f}% of {count:,})"
     )
     _real_settlement_raw(spark)
+    # Hash-ordered slice, not tx-ordered: ordering by transaction_id takes a
+    # contiguous id range whose exception mix differs measurably from the
+    # full file (the old slices read ~94.7% joined vs 92.60% on the full
+    # pipeline run). hash() ordering is deterministic and uniform.
     target_ids = spark.sql(
-        f"SELECT transaction_id FROM {table_name} ORDER BY transaction_id LIMIT {settlement_count}"
+        f"SELECT transaction_id FROM {table_name} "
+        f"ORDER BY hash(transaction_id) LIMIT {settlement_count}"
     )
     settlement_df = (
         spark.sql("SELECT * FROM settlement_raw_real")
