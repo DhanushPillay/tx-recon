@@ -105,7 +105,7 @@ Measured on real data: [thiru1711/Financial_Transactions](https://huggingface.co
 | Full-run mix, 12.6M rows | **87.97%** end-to-end (92.60% joined, mix gate ≥85%) |
 | End-to-end batch (12.6M rows: validate + MERGE + mart) | **~5 min wall** (173s validate, 105s MERGE, 87.97% end-to-end) |
 
-The loader injects ~10% exceptions by design (health gate ≥ 85%): bench slices show ~94.7% due to tx-ordered sampling, while the full 12.6M end-to-end run reports **87.97%** (11,115,704 / 12,635,227) — both are the mix working, not matcher error. The artifact behind every figure, including the ones that no longer have one, is recorded in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+The loader injects ~10% exceptions by design (health gate ≥ 85%): bench slices show ~94.7% joined on tx-ordered slices, while the full 12.6M pipeline run reports **87.97%** end-to-end (11,115,704 / 12,635,227; 92.60% joined) — both are the mix working, not matcher error. A third figure, 89.98%, circulates in older docs: it is the `recon_accuracy.py` loader-plan arithmetic over the same files (latest-wins dedup), not a pipeline result — the pipeline folds duplicate settlements by summing them, which moves ~253k rows of the 2% duplicate bucket into fee mismatch and lands at 87.97%. The artifact behind every figure, including the ones that no longer have one, is recorded in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Status
 
