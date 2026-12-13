@@ -37,17 +37,31 @@ settlement nets come from an independent loader-side schedule, and
 
 ## Results
 
-Re-verified 9 Oct 2026 via `tests/performance/recon_accuracy.py` on the full files (244s): identical counts to the table below — no matcher drift.
+The table below is the `tests/performance/recon_accuracy.py` harness over
+the full files (244s, re-verified 9 Oct 2026): gateway rows joined through
+`FeeEngine.check_match` with latest-wins dedup. It is loader-plan
+arithmetic over the injected sha256 buckets, **not** pipeline output —
+see the pipeline row under the table.
 
 | Run | Settlement rows | Deduped | MATCHED | MISSING | LATE | MISMATCH | Match rate |
 | --- | --------------- | ------- | ------- | ------- | ---- | -------- | ---------- |
 | 1% sample (seed 7) | 128,088 | 125,575 | 112,911 | 6,315 | 6,315* | 6,349 | 89.92% |
 | Full (seed 7) | 12,888,397 | 12,635,227 | 11,368,871 | 625,665 | 6,315* | 634,376 | 89.98% |
 
-\* sample: orphans land LATE on first pass (2010–2019 dates ≫ 7d SLA).
-Full run: 625,665 MISSING flipped by the late-SLA pass after counts.
-Every column tiles exactly (e.g. 11,368,871+625,665+6,315+634,376=12,635,227);
-`check_batch_drift` passes.
+\* Orphans land LATE on first pass (2010–2019 dates ≫ 7d SLA measured from
+the batch date), so MISSING and LATE describe the same rows at different
+sweep stages, not additive columns. The pipeline counts tile as
+11,115,704 MATCHED + 887,543 fee mismatch + 631,980 late orphans =
+12,635,227; `check_batch_drift` passes.
+
+**Pipeline MERGE on the same full files (measured, `docs/DASHBOARD.md`):**
+MATCHED 11,115,704 (**87.97%** end-to-end, 92.60% joined), fee mismatch
+887,543, late-unresolved orphans 631,980. The gap vs the arithmetic table
+above (~253k rows) is the 2% duplicate bucket: the harness dedups
+latest-wins and keeps them matched, while the pipeline's
+`fold_settlements` sums a regenerated duplicate's rows and lands them in
+fee mismatch. Neither figure is accuracy — both are the injected mix
+read through two different dedup rules.
 
 - Full MERGE end-to-end (CSV read + dedup + MERGE + mart): **105 s for
   12.6M rows** on 15.8 GB RAM box (8g driver / 128 shuffle partitions).
