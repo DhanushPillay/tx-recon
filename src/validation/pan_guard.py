@@ -3,7 +3,8 @@ import re
 
 logger = logging.getLogger(__name__)
 
-_IIN = r"(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2}|6[0-5]\d{2}|8[1-9]\d{2})"
+# 508 is RuPay (508xxx); 5[1-5] alone would miss it.
+_IIN = r"(?:4\d{3}|5[1-5]\d{2}|508\d{3}|2[2-7]\d{2}|3[47]\d{2}|6[0-5]\d{2}|8[1-9]\d{2})"
 
 # needs the card prefix or plain numbers like utrs trip it
 _PAN_RUN = re.compile(rf"(?<!\d){_IIN}[ \-]?\d(?:[ \-]?\d){{8,14}}(?!\d)")
