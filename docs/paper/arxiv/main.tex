@@ -89,9 +89,12 @@ clean row and one miscalculating none would both produce. The denominators
 must be stated, because two circulate for this sample family: the joined
 denominator excludes orphans, $8813 / (9805 - 492) = 8813/9313 = 94.63\%$,
 while the end-to-end denominator includes them, $8813/9805 = 89.88\%$ for
-the 9,805-row sample. (The figures 94.71\% and 89.98\% seen elsewhere in the
-repository belong to a separate 12,635,227-row full-file run, not to this
-sample.) This paper uses one denominator per table and says which.
+the 9,805-row sample. (The separate 12,635,227-row full-file run reports
+87.97\% end-to-end / 92.60\% joined through the pipeline MERGE, and
+89.98\% / 94.71\% through the \texttt{recon\_accuracy.py} loader-plan
+harness; the difference is duplicate settlements, summed by the pipeline
+fold and deduped latest-wins by the harness.) This paper uses one
+denominator per table and says which.
 
 \section{System and methods}
 \label{sec:methods}
