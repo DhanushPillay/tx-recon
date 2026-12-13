@@ -55,7 +55,7 @@ Why the percentage form was dropped: the previous gate reported `match_rate = 94
 - **Run:** `make accuracy` (which is `python tests/performance/quick_perf.py`), or `pytest tests/performance/test_recon_accuracy.py -v`.
 - **Result:** `match_rate=94.63%` (8813 matched / 500 mismatched / 492 orphans on 9805 settlement ids).
 - **Correction to the previous revision of this file,** which claimed "No synthetic breaks, no answer key". That was wrong. `src/adapters/real_data.py:44-46` injects breaks by `sha256(seed|tx) % 100`: 5% deliberate mismatch, 2% plus or minus 1 paise noise, 5% orphan, 2% duplicate settlement row. There is an answer key, and the generator is it.
-- **Full-file result (9 Oct 2026):** 94.71% on 12,635,227 rows in 244s. Same caveat at larger scale. The run wrote `tests/performance/results_accuracy_full.json`, which is gitignored, so nobody else can obtain it. That figure is unarchived and sits in the provenance table below with the rest.
+- **Full-file result (9 Oct 2026):** 94.71% joined on 12,635,227 rows in 244s (`recon_accuracy.py` harness). Same caveat at larger scale. The pipeline MERGE over the same files reads 87.97% end-to-end / 92.60% joined (`docs/DASHBOARD.md`) — the harness dedups latest-wins where the pipeline fold sums duplicate settlements. The run wrote `tests/performance/results_accuracy_full.json`, which is gitignored, so nobody else can obtain it. That figure is unarchived and sits in the provenance table below with the rest.
 
 ## Which denominator
 
@@ -63,8 +63,9 @@ Two match rates are in circulation for the same batch, and they are not intercha
 
 | Figure | Formula | Value | Used by |
 | :--- | :--- | :--- | :--- |
-| End-to-end match rate | `MATCHED / settlement_rows_deduped`, orphans in the denominator | **89.98%** (11,368,871 / 12,635,227) | `README.md`, `docs/REAL_DATA.md`, and the shipped `data/metrics_*.json` as `batch_match_rate`, which reads 0.8988 on the 10k sample |
-| Joined match rate | `matched / (matched + mismatched)`, orphans excluded | **94.71%** | `recon_accuracy.py` and the benchmark tables below |
+| End-to-end match rate (pipeline MERGE) | `MATCHED / settlement_rows_deduped`, orphans in the denominator | **87.97%** (11,115,704 / 12,635,227) | `README.md`, `docs/DASHBOARD.md` (dashboard over the 12M pipeline run), and the shipped `data/metrics_*.json` as `batch_match_rate`, which reads 0.8988 on the 10k sample |
+| Joined match rate (pipeline MERGE) | `matched / (matched + mismatched)`, orphans excluded | **92.60%** | `docs/DASHBOARD.md` counts over the same 12M run: 11,115,704 / (11,115,704 + 887,543) |
+| Loader-plan arithmetic (`recon_accuracy.py`) | Injected-bucket counts under latest-wins dedup, not a pipeline run | **89.98%** end-to-end (11,368,871 / 12,635,227), **94.71%** joined | `docs/REAL_DATA.md` count table. The pipeline folds duplicate settlements by summing them, moving ~253k rows of the 2% duplicate bucket into fee mismatch; the harness dedups latest-wins and keeps them matched. Same files, different question. |
 
 A transaction with no gateway row cannot be matched, so including it measures settlement-to-webhook coverage rather than fee correctness. The SLO gate uses the end-to-end figure; the benchmark tables use the joined one. A comparison between the two is meaningless.
 
@@ -74,7 +75,8 @@ These figures are quoted in several places, so this is the one place that says w
 
 | Figure | Value | Artifact | Status |
 | :--- | :--- | :--- | :--- |
-| End-to-end match rate, 12.6M run (9 Oct 2026) | 89.98% | none; computed from the injected-count table in `docs/REAL_DATA.md` | unarchived. The run's `tests/performance/results_real.json` holds no pipeline match rate, so it is not the source |
+| End-to-end match rate, 12.6M pipeline run (9 Oct 2026) | 87.97% (11,115,704 / 12,635,227), 92.60% joined | `docs/DASHBOARD.md` counts (11,115,704 matched / 887,543 fee mismatch / 631,980 late orphans; tiles exactly) and the screenshots in `docs/img/` | measured pipeline output quoted in prose; no committed JSON. The run's `tests/performance/results_real.json` holds no pipeline match rate, so it is not the source |
+| Loader-plan arithmetic, 12.6M files | 89.98% end-to-end, 94.71% joined | the injected-count table in `docs/REAL_DATA.md` (`recon_accuracy.py`, latest-wins dedup) | arithmetic over the loader's sha256 buckets, not a pipeline measurement. Superseded as a pipeline figure by the 87.97% row above; the ~253k-row gap is the duplicate bucket (summed by the pipeline fold, deduped by the harness) |
 | Shipped pipeline rate, 10k sample (4 Sep 2026) | 89.88% | `data/metrics_20260904.json`, `batch_match_rate` 0.8988 = 8,813 / 9,805 | checked in, reproducible |
 | Sample mix, 10k sample | 94.63% | `tests/performance/baseline_real.json`, `mix.match_rate` | checked in, and reproducible from the generator's sha256 buckets |
 | Iceberg MERGE bench slices | 94.66% to 94.71% | `tests/performance/baseline_real.json`, `iceberg.benchmarks.*.match_rate` | checked in |
@@ -85,7 +87,7 @@ These figures are quoted in several places, so this is the one place that says w
 
 The two Kafka rows are two different runs, not two views of one. `make regression` compares this week's run against the September baseline, so the gate's numbers are the older pair and will differ from the prose above by the margin noted there.
 
-Two figures in circulation have no artifact anywhere, tracked or untracked: the 89.98% end-to-end rate, which rests on a count table rather than a result file, and a 91.7% coverage claim in `docs/INTERVIEW_STORY.md`, now replaced by the number `make coverage` reproduces. Neither was adjusted to look better. Both are labelled instead.
+Two figures in circulation have no committed result file: the 87.97% end-to-end pipeline rate, which rests on the dashboard counts in `docs/DASHBOARD.md` rather than a JSON artifact, and a 91.7% coverage claim in `docs/INTERVIEW_STORY.md`, now replaced by the number `make coverage` reproduces. The 89.98% figure quoted in earlier revisions as the pipeline rate was loader-plan arithmetic from `recon_accuracy.py`; it is retained above under that label, with the duplicate-fold explanation for the gap. None of these was adjusted to look better. All are labelled instead.
 
 ## Kafka producer
 
@@ -216,6 +218,7 @@ Earlier revisions cited numbers that are no longer reproducible:
 - Kafka **142,188 msgs/sec, p99 7.53ms on 2000 messages** from a mixed `acks=1` run with a different warmup method. Current number is the `acks=all` serial-flush measurement above.
 - Iceberg **sub-linear scaling** from single-sample writes with non-monotonic timing. Replaced by seeded median at 100k only.
 - Validation footnote about Polars "cold-start overhead" from a run that re-read CSV from disk. Current run validates in-memory.
+- **89.98% as the pipeline end-to-end rate.** That is `recon_accuracy.py` loader-plan arithmetic (latest-wins dedup over the injected buckets). The measured pipeline MERGE on the same files is 87.97% end-to-end / 92.60% joined; the ~253k-row gap is the 2% duplicate bucket, summed by the pipeline fold into fee mismatch. The harness also now slices bench settlements by `hash(transaction_id)` and bucket-partitions the bench table like prod, replacing the tx-ordered slices behind the table above — re-measure before quoting new slice rates.
 
 Per-suite files (`results_accuracy.json`, `results_pandera_real.json`, `results_iceberg_real.json`, `results_kafka_real.json`) are the cited sources. `results_real.json` is an aggregate convenience copy.
 
