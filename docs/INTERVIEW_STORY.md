@@ -13,7 +13,7 @@
    94.6% match with orphans visible, gated at >= 85% — a drop means fee
    miscalibration or drift, not a bad seed.
    `make accuracy` runs it in ~10 seconds, no infra. Real thiru scale proves it at
-   size: 12.6M rows end-to-end at 89.98% on a ~10% exception mix. The provenance of
+   size: 12.6M rows end-to-end at 87.97% through the pipeline MERGE on a ~10% exception mix (89.98% is the loader-plan arithmetic — provenance below). The provenance of
    every number quoted here is in [docs/BENCHMARKS.md](BENCHMARKS.md); one figure that
    had no artifact behind it was removed rather than kept.
 
