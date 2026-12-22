@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  citecolor=blue!50!black
+}
+
+\title{\textbf{tx-recon}: A Local Lakehouse for Reconciling Payment\\
+Gateway Webhooks with Bank Settlement Files}
+\author{Dhanush Pillay\\ MIT ADT University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every online card payment generates two records: one from the payment gateway's webhook, which shows the collected amount, and another from the provider's settlement file, detailing what will be paid out after deducting the merchant discount rate (MDR) and tax on that fee. Finance teams typically reconcile these records manually. We introduce \textbf{tx-recon}, a single-node lakehouse built on Apache Iceberg that automates this reconciliation; the code and documentation are source-available under CC BY 4.0. The system streams webhooks into a partitioned Iceberg table, validates settlement CSVs before they reach Spark, recalculates every fee in integer paise using a versioned rate card, and merges both sides with an idempotent MERGE that assigns one of eleven reconciliation statuses. A third component parses MT940 bank statements as a cross-check that funds have arrived; a matched row with no bank evidence is demoted. Batches are published through write-audit-publish branches, so if a match-rate gate fails, the main table remains unchanged. On 12.6 million gateway rows from a public card-transaction dataset (with a derived settlement side, described below), the full batch process takes about five minutes on a single workstation; a 12 million-row MERGE updating 50\% of rows completes in 34.32\,s, and the Kafka producer sustains 224{,}237 messages per second. We outline the system's design, share performance results, and state what the evaluation does and does not demonstrate: the settlement data is derived rather than actual, and the reported match rates reflect an injected exception mix, not verified accuracy.
+\end{abstract}
+
+\section{Introduction}
+
+Card payments settle in two stages that rarely align on first inspection. The gateway confirms the charge immediately, while the acquirer settles funds later, deducting the MDR and GST on that fee. For example, a payment of \textsc{inr}~1{,}000 with a 2\% MDR, 18\% GST on the fee, and no fixed fee should settle at \textsc{inr}~976.40. When the settlement file shows a different amount, someone must determine whether the discrepancy is due to rounding, a rate-card error, a duplicate, a missing record, or a genuine dispute. Manual spreadsheet reconciliation at month-end is slow and often overlooks small systematic overcharges.
+
+tx-recon automates these decisions on a single node using the same code path that can run on S3 in the cloud. The design goal emphasizes \emph{trust} at modest scale: every published row should be explainable, every rerun should produce consistent results, and all documented numbers should come from reproducible measurements.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item An end-to-end local lakehouse (Redpanda, Spark, Iceberg on MinIO, Nessie, Trino, Metabase) that reconciles gateway webhooks against settlement files and MT940 bank statements.
+  \item An integer-only fee engine with versioned rate cards, effective dates and per-merchant overrides, plus a differential test comparing the Python and Spark SQL implementations over instrument $\times$ merchant $\times$ date combinations and amounts near rounding boundaries.
+  \item Write-audit-publish branch publishing with match-rate and residual gates, and idempotent MERGEs that make reruns converge instead of duplicate.
+  \item A downgrade-only residual scoring pass with a false-positive monotonicity argument (a hand proof in the repository), checked by Hypothesis property tests that exercise the SQL the pass actually runs.
+  \item An evaluation on 12.6M gateway rows from a public dataset, with a derived settlement side, that separates measured throughput from mix-based match rates and states what the numbers cannot show.
+\end{enumerate}
+
+\section{Background}
+
+\paragraph{The reconciliation problem.}
+
+A gateway webhook has an id, amount, instrument, merchant and timestamp associated with it. Similarly the corresponding settlement record contains an id (or reference to a batch of ids from the provider), the final amount and the fee charged.
+
+\[ \text{settled} = \text{collected} - \text{MDR} - \text{GST}(\text{MDR}), \]
+
+MDR is calculated for each instrument/merchant combination, and all currency amounts are carried as integers in paise (i.e. 1 rupee = 100 paise). By design floating point does not feature in the money pipeline; any one paise discrepancy must arise from the rate card or elsewhere in the chain.
+
+\paragraph{Lakehouse substrate.}
+
+Our stack builds on Apache Iceberg (table snapshots and hidden partitioning) with Project Nessie as the table catalog. Write-audit-publish branching uses Iceberg-native branches, not Nessie branch statements: the Spark SQL extensions speak catalog API v1 while the server is v2, so Nessie branch DDL fails in this deployment (verified on the live stack). We use Spark for batch and streaming processing and Redpanda (a Kafka compatible message broker) as our log. Queries run through Trino, with visualization in Metabase. The lakehouse is applied to reconciliation, where when a record becomes visible matters as much as its data.
+
+\section{System Design}
+
+\subsection{Three legs, one table}
+
+The webhooks table is central to the design. Data flows into it from three sources: the stream of gateway webhooks, the batch load of settlement data, and bank data (MT940). On ingestion, a new webhook row is inserted with \texttt{reconciliation\_status} copied from its gateway status; the batch MERGE later overwrites that field with one of eleven statuses: \texttt{MATCHED}, \texttt{PENDING\_RECONCILIATION}, and nine exception statuses covering fee mismatch, missing webhook, missing bank statement, duplicate settlement, duplicate webhook, invalid input, late unresolved, currency mismatch, and reversal. A settlement row with no webhook becomes a placeholder inserted by the MERGE with gateway status \texttt{UNKNOWN} and status \texttt{EXCEPTION\_MISSING\_WEBHOOK}. The full status definitions are in \texttt{docs/DATA\_DICTIONARY.md} in the repository.
+
+\subsection{Fee engine}
+
+There is a rate card containing the MDR (in basis points) for an instrument/merchant combination from a given date. A fixed fee may also apply. GST (18\%) is applied to the fee. Calculations are done in integers as:
+
+\begin{align*}
+\text{fee} &= \left\lfloor \frac{\text{amount} \cdot \text{bps} + 5000}{10000} \right\rfloor, \\
+ \text{gst} &= \left\lfloor \frac{\text{fee} \cdot 1800 + 5000}{10000} \right\rfloor, \\
+ \text{net} &= \text{amount} - \text{fee} - \text{gst}.
+\end{align*}
+
+The computation exists twice: in Python (for testing and streaming) and in Spark SQL (inside the MERGE). A differential test in CI compares the two implementations over instrument, merchant and effective-date combinations and amounts near rounding boundaries; any disagreement fails the build.
+
+\subsection{Reconciliation MERGE}
+
+The batch job joins the settlement data to the webhooks table on the transaction id, using a partition scheme that enables a hash join. The merge operation is idempotent, allowing reprocessing of the batch, for example if data is received late, to correct a status. Reconciliation runs per provider batch (\texttt{\{provider\}:\{batch\_date\}}), and each provider defines a lag window still considered on time; a separate global late SLA (default 7 days, measured from the batch date) ages unresolved rows to \texttt{EXCEPTION\_LATE\_UNRESOLVED}. Provider batching avoids false \texttt{EXCEPTION\_MISSING\_WEBHOOK} results around date boundaries and bank holidays.
+
+\subsection{Write-audit-publish}
+
+Each run is mirrored under Iceberg main as \texttt{ingest/YYYY-MM-DD}; the merge and the aging of unmatched rows occur on the branch. The branch is promoted to main only after the validation checks pass and the match-rate SLO and drift gates pass on the branch (under \texttt{strict\_slo}, an SLO breach, a stale mart, or a volume truncation also fails the batch). If a gate fails, the branch is discarded and main is unchanged. This is the usual write-audit-publish idiom, applied with Iceberg branches.
+
+\subsection{Validation and safety}
+
+Before ingestion, Pandera validation of the settlement CSV enforces expected dtypes, real calendar dates, and required columns. A Luhn scan of free-text and identifier columns fails the batch if a value has the shape of a card number, so PAN-like values do not enter the table. A registry of sha256 content hashes flags redelivery of the same settlement file under a different name. Invalid rows are quarantined to a separate file and the batch stops.
+
+\subsection{Bank third leg}
+
+Gateway and settlement can agree and still both be wrong, for example if a provider charges the wrong fee consistently. An external cross-check is available in the bank account itself: MT940 statements, parsed with the \texttt{mt-940} library rather than a hand-written parser. When the bank leg runs, a row that gateway and settlement agree on but with no bank evidence is demoted to \texttt{EXCEPTION\_MISSING\_BANK\_STATEMENT}. The bank leg has no insert arm, so it can never create a row; it only demotes.
+
+\subsection{Residual scorer}
+
+Following the primary merge, a second sweep can demote certain 'MATCHED' rows to \texttt{EXCEPTION\_FEE\_MISMATCH} if a calculated metric exceeds some threshold $\tau$, but not the other way round. Consider the primary matching function $M$ and residual sweep $R_\tau$ (i.e. Partition the output of $M$ into matched $(A \cup B)$ and unmatched $(C)$). $R_\tau$ operates only on rows in $A \cup B$ and only outputs \texttt{EXCEPTION\_FEE\_MISMATCH}. Unmatched rows $C$ can never be affected. Rows in $B$ that are demoted remove elements from the false positive set, and rows in $A$ that are demoted become false negatives.
+
+\[ \mathrm{FP}(R_\tau(M(L))) \le \mathrm{FP}(M(L)) \]
+
+Therefore, no false positive can ever be introduced by $R_\tau$. The argument is stated for labelled predictions; the evaluation data carries no labels, so the repository checks it with Hypothesis property tests over generated labelled ledgers, scoring each draw through the SQL the residual pass actually runs and asserting the inequality.
+
+\subsection{Operational shape}
+
+Figure~\ref{fig:flow} illustrates the pipeline. The application runs via a single Docker Compose file, with Spark in local mode (\texttt{local[*]}) and a configurable driver memory. Terraform code under \texttt{infra/terraform/} deploys the service to S3 and Glue, including lifecycle policies, and is validated locally against LocalStack; it was not exercised by the evaluation runs.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=13mm and 11mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=8mm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick}
+]
+\node[box] (gw) {Gateway\\webhooks};
+\node[box, right=of gw] (kafka) {Redpanda\\log};
+\node[box, right=of kafka] (stream) {Streaming lane\\dedup + DLQ};
+\node[box, below=of stream] (wh) {Iceberg\\\texttt{webhooks}};
+\node[box, left=of wh] (batch) {Daily batch\\validate + MERGE};
+\node[box, left=of batch] (csv) {Settlement\\CSV};
+\node[box, below=of wh] (bank) {MT940\\bank leg};
+\node[box, right=of wh] (trino) {Trino /\\Metabase};
+\draw[arr] (gw) -- (kafka);
+\draw[arr] (kafka) -- (stream);
+\draw[arr] (stream) -- (wh);
+\draw[arr] (csv) -- (batch);
+\draw[arr] (batch) -- (wh);
+\draw[arr] (bank) -- (wh);
+\draw[arr] (wh) -- (trino);
+\end{tikzpicture}
+\caption{Three legs converge on one Iceberg table. The daily batch writes to a WAP branch and publishes to \texttt{main} only after the validation and match-rate gates pass; the branch itself is not drawn.}
+\label{fig:flow}
+\end{figure}
+
+\section{Evaluation}
+
+\subsection{Setup}
+
+Measurements were made on 9 October 2026 on a single workstation with 28 cores and 15.8\,GB of RAM; Spark ran in \texttt{local[*]} mode with an 8\,GB driver. The dataset is \texttt{thiru1711/Financial\_Transactions} (13{,}305{,}915 public card transactions); we take the gateway-side rows from it (transaction id, amount, date, merchant, card family). The settlement leg is derived by the repository loader, which computes settlement amounts from a schedule calibrated to the v1 rate card and injects approximately 10\% exception rows (5\% fee mismatch, 5\% orphan, plus 2\% one-paise noise and 2\% duplicate settlement rows) so that the matching logic can be exercised end to end. No public dataset pairs gateway rows with settlement rows.
+
+\subsection{Results}
+
+Results are shown in Table~\ref{tab:results}. The MERGE rows report runs updating 50\% and 10\% of the rows in each slice.
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.40\textwidth}X@{}}
+\toprule
+Suite & Result \\
+\midrule
+Iceberg MERGE, 1M rows (50\% / 10\%) & 11.21\,s / 3.09\,s \\
+Iceberg MERGE, 5M rows (50\% / 10\%) & 19.81\,s / 12.0\,s \\
+Iceberg MERGE, 12M rows (50\% / 10\%) & \textbf{34.32\,s} / 18.69\,s \\
+Validation, 12.9M rows & polars 7.07M; manual pandas 2.93M; pandera 1.24M; pydantic row loop 132k (all rows/s) \\
+Kafka producer, real $\sim$150-byte records (1M messages), acks=all, lz4 & \textbf{224{,}237 msgs/s}; serial p50 0.75\,ms, p99 2.82\,ms \\
+Streaming ingestion, Kafka $\rightarrow$ Iceberg, 16 partitions & \textbf{12{,}832 rows/s} sustained over 120\,s \\
+End-to-end batch, 12.6M rows & $\sim$5 min wall (173\,s validate, 105\,s MERGE and mart) \\
+Pipeline match rate, 12.6M rows & \textbf{87.97\%} end-to-end (92.60\% joined) \\
+Shipped 10k-sample rate & 89.88\% (8{,}813 of 9{,}805 settlement ids) \\
+\bottomrule
+\end{tabularx}
+\caption{Single-node results. MERGE rows use 1M--12M slices of the derived settlement set; the 10k-sample row is the shipped 4 September 2026 sample. Throughput rows are measurements; match-rate rows are mix checks, not measured accuracy, as explained in the text.}
+\label{tab:results}
+\end{table}
+
+\subsection{What the match rates mean}
+
+To avoid overclaiming, we need to be careful with the match-rate rows. The pipeline produces a match-rate of 87.97\% end-to-end (i.e. 11{,}115{,}704 matched out of 12{,}635{,}227 settlement rows, including orphans) and 92.60\% if orphans are removed from the denominator. However, the loader expects roughly 10\% of rows to be exceptions, so we should not interpret these numbers as accuracy. An offline loader-plan calculation (keeping only the latest duplicate settlement, whereas the pipeline sums duplicate settlements) gives 89.98\%, and the difference of about 253k rows is the duplicate bucket. Transaction-ordered benchmark slices give about 94.7\%. These figures differ because they dedupe differently and slice differently, which is why they are reported separately rather than averaged.
+
+The evaluation data carries no ground-truth labels, so precision and recall cannot be measured on it. Correctness against the specification is demonstrated instead by 41 hand-written fixture cases (\texttt{tests/fixtures/recon\_cases.yaml}), each with its expected status typed by hand, covering every branch of the matching logic, and by property-based tests for the residual invariant. The unit suite under \texttt{tests/} achieves 94.4\% branch coverage of \texttt{src/} (floor 90\%).
+
+\section{Limitations}
+
+The above caveats are included to prevent possible misinterpretation of the results:
+
+\begin{itemize}
+\item Only the gateway leg comes from a public dataset (\texttt{thiru1711/Financial\_Transactions} on Hugging Face). The settlement leg is derived by the loader, so no paired public settlement data exists against which to measure reconciliation accuracy.
+\item Measurements were taken on a single workstation using local Spark. No cluster was used, and 12.6M rows is far from billions.
+\item No existing reconciliation system was benchmarked, so the timings are absolute measurements on this host, not comparative performance claims.
+\item \textbf{The match rate depends on the mix} As the exception rate is injected, this headline match rate reflects as much the loader's plan as does the matcher. It should therefore be compared to the loader's known buckets, not to 1.0.
+\item \textbf{Scope.} Fee schedule data is for \textsc{inr}; handling other currencies would require a further fee schedule table. Streaming writes are checkpointed Spark micro-batches applied as idempotent MERGEs; no transactional outbox is used. Kubernetes is not supported; Docker Compose is used.
+\end{itemize}
+
+\section{Reproducibility}
+
+The software, tests, configuration and documentation are at \url{https://github.com/DhanushPillay/tx-recon}, licensed under CC BY 4.0. Third-party data files are not redistributed. A benchmark package with the generator and an offline scoring script is deposited at Zenodo (DOI \href{https://doi.org/10.5281/zenodo.25084938}{10.5281/zenodo.\allowbreak 25084938}); the word ``ground truth'' for that package refers to the loader's injected-exception plan, not to external labels. To run the pipeline: \texttt{docker compose up -d}, \texttt{pip install -e ".[dev]"}, then \texttt{python -m src.pipeline --date 2026-09-04}. To rerun the benchmarks, run \texttt{python tests/performance/run\_benchmarks.py --suite all}. Per-run benchmark JSON files are gitignored on the measurement host; \texttt{docs/BENCHMARKS.md} states, for each value in Table~\ref{tab:results}, whether it is checked in (the 10k-sample metrics and validation baselines) or rests on run output quoted in prose, and how to regenerate it.
+
+\section{Related Work}
+
+Bank-to-ledger reconciliation is a standard finance operations problem, and commercial implementations are usually embedded in ERP and treasury suites whose internals are not described in public technical detail. This paper describes an implementation built on open lakehouse components: Iceberg for snapshot isolation, a Kafka-compatible broker, Spark and Trino, and Nessie as the catalog. The write-audit-publish pattern is standard in data engineering; here it is applied at the table level, so a failed publish leaves the previous version of the table intact on \texttt{main} instead of requiring rollback. Bank evidence uses MT940 statements, the format a company receives from its bank.
+
+\section{Conclusion}
+
+On a single workstation, the pipeline reconciles a 12.6 million-row batch in about five minutes, publishing through write-audit-publish branch gates with idempotent MERGEs. Fees are computed in both Python and SQL and compared by differential tests, a downgrade-only residual pass can only demote matched rows, and the evaluation separates throughput measurements from mix-based match rates. The main gaps are the absence of a real paired settlement dataset, a multi-node deployment, and a comparison against an existing reconciliation system.
+
+\section*{Acknowledgments}
+AI-based language tools were used to polish wording in places. The system, measurements and conclusions are the author's work, and the author takes full responsibility for this paper.
+\begin{thebibliography}{9}
+
+\bibitem{iceberg}
+Apache Software Foundation.
+\newblock Apache Iceberg.
+\newblock \url{https://iceberg.apache.org/}, 2026.
+
+\bibitem{armbrust2021lakehouse}
+M.~Armbrust, A.~Ghodsi, R.~Xin, and M.~Zaharia.
+\newblock Lakehouse: A new generation of open platforms that unify data warehousing and advanced analytics.
+\newblock In \emph{CIDR}, 2021.
+
+\bibitem{kafka}
+J.~Kreps, N.~Narkhede, and J.~Rao.
+\newblock Kafka: a distributed messaging system for log processing.
+\newblock In \emph{Proceedings of the NetDB Workshop}, 2011.
+
+\bibitem{thiru}
+thiru1711.
+\newblock Financial Transactions.
+\newblock Hugging Face dataset, \url{https://huggingface.co/datasets/thiru1711/Financial\_Transactions}.
+
+\bibitem{zenodo}
+D.~Pillay.
+\newblock tx-recon benchmark pack.
+\newblock Zenodo, \url{https://doi.org/10.5281/zenodo.25084938}, 2026.
+
+\end{thebibliography}
+
+\end{document}
