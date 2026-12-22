@@ -47,3 +47,6 @@ results/benchmark/*/bank_rows.csv
 tmp/
 ~/
 merge_results.py
+# Paper drafting work files (humanizer chunks, pre-fix backup): not source.
+paper/chunk_*.txt
+paper/main_backup.tex

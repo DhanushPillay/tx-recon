@@ -1,0 +1,14 @@
+{
+  "engine": "polars",
+  "results": {
+    "10000": {
+      "EXCEPTION_FEE_MISMATCH": 695,
+      "EXCEPTION_MISSING_WEBHOOK": 492,
+      "MATCHED": 8618,
+      "folded": 9805,
+      "median_classify_s": 0.030547999998816522,
+      "rows_in": 10000,
+      "rows_per_s": 320970.2762989348
+    }
+  }
+}

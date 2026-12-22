@@ -142,3 +142,4 @@ GHSA-27vj-qcqg-25rc # transitive via the airflow 2.11.2 constraint tree.
 GHSA-54p9-h82j-f925 # transitive via the airflow 2.11.2 constraint tree.
 GHSA-g6x2-hccm-hh4m # transitive via the airflow 2.11.2 constraint tree.
 GHSA-xmj3-9gf7-h52w # setuptools in the runner python env, not a project dependency (absent from uv.lock/export).
+GHSA-rr9w-vmjp-9cg9 # pillow 13.0.0 via matplotlib (dev extra only); no fixed pillow release exists yet (13.0.0 is latest).
