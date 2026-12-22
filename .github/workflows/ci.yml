@@ -16,7 +16,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which areas did this PR touch? Every expensive job below keys off these
+  # outputs, so a paper-only PR does not spin up docker, Trino and the full
+  # suite. Non-PR events (push, schedule, dispatch) set everything true and
+  # behave exactly as before.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      airflow: ${{ steps.diff.outputs.airflow }}
+      terraform: ${{ steps.diff.outputs.terraform }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The diff needs the base branch's history to compare against.
+          fetch-depth: 0
+
+      - name: Diff against the base branch
+        id: diff
+        run: |
+          code=true airflow=true terraform=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}" --depth=1 || true
+            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            echo "changed files:"; echo "$files"
+            # Tests and docs contracts read everything except paper/, so code
+            # checks run unless every changed file is paper or a root PDF.
+            code=false
+            while read -r f; do
+              [ -z "$f" ] && continue
+              case "$f" in
+                paper/*|*.pdf) ;;
+                *) code=true; break ;;
+              esac
+            done <<< "$files"
+            airflow=false
+            while read -r f; do
+              case "$f" in
+                Dockerfile.airflow|dags/*|src/*|pyproject.toml|uv.lock) airflow=true; break ;;
+              esac
+            done <<< "$files"
+            terraform=false
+            while read -r f; do
+              case "$f" in
+                infra/terraform/*) terraform=true; break ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "airflow=$airflow" >> "$GITHUB_OUTPUT"
+          echo "terraform=$terraform" >> "$GITHUB_OUTPUT"
+
   test-and-lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -228,6 +282,8 @@ jobs:
           pytest tests/ -m "integration" --no-cov --benchmark-disable
 
   airflow-image:
+    needs: changes
+    if: needs.changes.outputs.airflow == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -293,6 +349,8 @@ jobs:
           MUTATION_SCORE_MIN: '80'
 
   cloud-dry-run:
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -308,3 +366,25 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
+
+  # Single required check for branch protection. Filtered jobs report
+  # "skipped" when their area did not change, and a skipped required check
+  # never satisfies the PR gate, so the PR would wait forever. This job always
+  # runs and fails only when a job that did run failed.
+  ci-gate:
+    runs-on: ubuntu-latest
+    needs: [test-and-lint, airflow-image, cloud-dry-run]
+    if: always()
+    steps:
+      - name: Aggregate job results
+        run: |
+          for res in \
+            "${{ needs.test-and-lint.result }}" \
+            "${{ needs.airflow-image.result }}" \
+            "${{ needs.cloud-dry-run.result }}"; do
+            case "$res" in
+              success|skipped) ;;
+              *) echo "a required job ended: $res"; exit 1 ;;
+            esac
+          done
+          echo "all required jobs passed or were skipped"
