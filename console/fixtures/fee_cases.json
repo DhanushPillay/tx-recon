@@ -1,0 +1,380 @@
+[
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 0,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 1,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 99,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 99
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 5000,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 5000
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 100000,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 100000
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 123457,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 123457
+  },
+  {
+    "instrumentType": "UPI",
+    "amountPaise": 999999999,
+    "mdrBps": 0,
+    "gstBps": 0,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 999999999
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 0,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 1,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 99,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 2,
+    "gstPaise": 0,
+    "netPaise": 97
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 5000,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 118,
+    "gstPaise": 18,
+    "netPaise": 4882
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 100000,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 2360,
+    "gstPaise": 360,
+    "netPaise": 97640
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 123457,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 2913,
+    "gstPaise": 444,
+    "netPaise": 120544
+  },
+  {
+    "instrumentType": "CREDIT_CARD",
+    "amountPaise": 999999999,
+    "mdrBps": 200,
+    "gstBps": 1800,
+    "feePaise": 23600000,
+    "gstPaise": 3600000,
+    "netPaise": 976399999
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 0,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 1,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 99,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 1,
+    "gstPaise": 0,
+    "netPaise": 98
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 5000,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 59,
+    "gstPaise": 9,
+    "netPaise": 4941
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 100000,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 1180,
+    "gstPaise": 180,
+    "netPaise": 98820
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 123457,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 1457,
+    "gstPaise": 222,
+    "netPaise": 122000
+  },
+  {
+    "instrumentType": "DEBIT_CARD",
+    "amountPaise": 999999999,
+    "mdrBps": 100,
+    "gstBps": 1800,
+    "feePaise": 11800000,
+    "gstPaise": 1800000,
+    "netPaise": 988199999
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 0,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 1,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 99,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 1,
+    "gstPaise": 0,
+    "netPaise": 98
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 5000,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 89,
+    "gstPaise": 14,
+    "netPaise": 4911
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 100000,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 1770,
+    "gstPaise": 270,
+    "netPaise": 98230
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 123457,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 2185,
+    "gstPaise": 333,
+    "netPaise": 121272
+  },
+  {
+    "instrumentType": "NETBANKING",
+    "amountPaise": 999999999,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 17700000,
+    "gstPaise": 2700000,
+    "netPaise": 982299999
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 0,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 1,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 99,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 1,
+    "gstPaise": 0,
+    "netPaise": 98
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 5000,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 89,
+    "gstPaise": 14,
+    "netPaise": 4911
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 100000,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 1770,
+    "gstPaise": 270,
+    "netPaise": 98230
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 123457,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 2185,
+    "gstPaise": 333,
+    "netPaise": 121272
+  },
+  {
+    "instrumentType": "WALLET",
+    "amountPaise": 999999999,
+    "mdrBps": 150,
+    "gstBps": 1800,
+    "feePaise": 17700000,
+    "gstPaise": 2700000,
+    "netPaise": 982299999
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 0,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 0
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 1,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 0,
+    "gstPaise": 0,
+    "netPaise": 1
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 99,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 4,
+    "gstPaise": 1,
+    "netPaise": 95
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 5000,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 177,
+    "gstPaise": 27,
+    "netPaise": 4823
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 100000,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 3540,
+    "gstPaise": 540,
+    "netPaise": 96460
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 123457,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 4371,
+    "gstPaise": 667,
+    "netPaise": 119086
+  },
+  {
+    "instrumentType": "INTERNATIONAL",
+    "amountPaise": 999999999,
+    "mdrBps": 300,
+    "gstBps": 1800,
+    "feePaise": 35400000,
+    "gstPaise": 5400000,
+    "netPaise": 964599999
+  }
+]

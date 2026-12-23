@@ -1,0 +1,98 @@
+{
+  "version": "v2.0.0",
+  "defaultTolerancePaise": 1,
+  "instruments": {
+    "UPI": {
+      "mdrBps": 0,
+      "gstBps": 0,
+      "tolerancePaise": 1
+    },
+    "CREDIT_CARD": {
+      "mdrBps": 200,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "DEBIT_CARD": {
+      "mdrBps": 100,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "NETBANKING": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "WALLET": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "INTERNATIONAL": {
+      "mdrBps": 300,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    }
+  },
+  "merchants": {
+    "merch_001/UPI": {
+      "mdrBps": 0,
+      "gstBps": 0,
+      "tolerancePaise": 1
+    },
+    "merch_001/CREDIT_CARD": {
+      "mdrBps": 180,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_001/DEBIT_CARD": {
+      "mdrBps": 100,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_001/NETBANKING": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_001/WALLET": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_001/INTERNATIONAL": {
+      "mdrBps": 300,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_demo/UPI": {
+      "mdrBps": 0,
+      "gstBps": 0,
+      "tolerancePaise": 1
+    },
+    "merch_demo/CREDIT_CARD": {
+      "mdrBps": 190,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_demo/DEBIT_CARD": {
+      "mdrBps": 100,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_demo/NETBANKING": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_demo/WALLET": {
+      "mdrBps": 150,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    },
+    "merch_demo/INTERNATIONAL": {
+      "mdrBps": 300,
+      "gstBps": 1800,
+      "tolerancePaise": 1
+    }
+  }
+}
