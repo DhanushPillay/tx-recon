@@ -1,0 +1,10 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - tx_recon_console_client
+  - tx_recon_console_server
+  - tx_recon_console_flutter

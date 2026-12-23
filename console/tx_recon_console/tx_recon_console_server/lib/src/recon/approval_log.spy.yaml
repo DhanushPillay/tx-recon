@@ -1,0 +1,7 @@
+### Maker-checker record for an approved exception.
+class: ApprovalLog
+table: approval_log
+fields:
+  txnId: String
+  reason: String
+  approvedAt: DateTime

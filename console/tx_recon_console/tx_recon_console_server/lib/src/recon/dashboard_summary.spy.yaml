@@ -1,0 +1,9 @@
+### Aggregate view of the reconciliation queue.
+class: DashboardSummary
+fields:
+  matched: int
+  exceptions: int
+  ### MATCHED / (MATCHED + all exceptions), 0.0 when empty.
+  matchRate: double
+  ### Sum of |amount - settled| across exception rows, in paise.
+  residualPaise: int

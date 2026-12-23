@@ -1,0 +1,31 @@
+### One reconciled transaction, mirroring the pipeline's
+### nessie.db.fact_reconciliation mart plus the fee breakdown.
+class: ReconTransaction
+table: recon_transaction
+fields:
+  ### Gateway transaction id (unique per row).
+  txnId: String
+  ### Gross amount charged to the customer, in paise.
+  amountPaise: int
+  ### Expected fee (MDR before GST), in paise.
+  feePaise: int
+  ### Expected GST on the fee, in paise.
+  gstPaise: int
+  ### Expected net settlement (amount - fee - gst), in paise.
+  netPaise: int
+  ### Amount seen in the settlement file, in paise. Null when absent.
+  settledPaise: int?
+  currency: String
+  status: ReconStatus
+  merchantId: String
+  instrumentType: String
+  bankRefId: String?
+  transactedAt: DateTime?
+  ### True for rows produced by the console's demo matcher.
+  isDemo: bool
+indexes:
+  recon_transaction_txn_id_idx:
+    fields: txnId
+    unique: true
+  recon_transaction_status_idx:
+    fields: status

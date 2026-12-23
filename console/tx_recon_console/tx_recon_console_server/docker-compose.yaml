@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: tx_recon_console
+      POSTGRES_PASSWORD: "postgres"
+    volumes:
+      - tx_recon_console_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: tx_recon_console_test
+      POSTGRES_PASSWORD: "postgres_test"
+    volumes:
+      - tx_recon_console_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  tx_recon_console_data:
+  tx_recon_console_test_data:

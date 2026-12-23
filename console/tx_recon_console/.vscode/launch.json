@@ -1,0 +1,43 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    // If the server pubspec configures multiple Flutter apps, add an attach
+    // configuration like this for each app and add every configuration name
+    // to the compound below. Use the VM-service info file pattern
+    // `${workspaceFolder}/tx_recon_console_server/.dart_tool/serverpod/flutter-vm-service-info-<appId>.json`,
+    // where `<appId>` is the app's key under `serverpod.flutter_apps` in the
+    // server pubspec.
+    {
+      // Attaches to the Flutter app `serverpod start` spawns. Don't
+      // launch a second instance here - it would race for the port.
+      "name": "tx_recon_console_flutter",
+      "type": "dart",
+      "request": "attach",
+      "vmServiceInfoFile": "${workspaceFolder}/tx_recon_console_server/.dart_tool/serverpod/flutter-vm-service-info-tx_recon_console.json",
+      "preLaunchTask": "serverpod_start",
+      "internalConsoleOptions": "neverOpen"
+    },
+    {
+      "name": "tx_recon_console_server",
+      "type": "dart",
+      "request": "attach",
+      "vmServiceInfoFile": "${workspaceFolder}/tx_recon_console_server/.dart_tool/serverpod/vm-service-info.json",
+      "preLaunchTask": "serverpod_start",
+      "internalConsoleOptions": "neverOpen"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "tx_recon_console (full stack)",
+      "configurations": [
+        "tx_recon_console_server",
+        "tx_recon_console_flutter"
+      ],
+      // Stopping one session stops both; the orphan blocks re-attach.
+      "stopAll": true,
+      "presentation": {
+        "order": 1
+      }
+    }
+  ]
+}
