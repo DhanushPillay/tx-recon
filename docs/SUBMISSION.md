@@ -93,7 +93,8 @@ third-party row-level data is redistributed (see `LICENSE`).
 docker compose up -d            # lakehouse services
 python -m src.pipeline --date YYYY-MM-DD
 cd console/tx_recon_console/tx_recon_console_server
-serverpod run                   # console API + web app
+dart bin/main.dart --mode development --apply-migrations
+# console web app at http://localhost:8082 (embedded Postgres, no Docker needed)
 ```
 
 Starter-tier Serverpod Cloud sleeps after ~5 minutes idle and takes 4-6s to
