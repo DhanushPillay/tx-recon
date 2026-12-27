@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>tx-recon / Investigator</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#case-pane">Skip to case detail</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">tr</span>
+        <div>
+          <p class="eyebrow">tx-recon</p>
+          <h1>Investigator</h1>
+        </div>
+      </div>
+      <div class="snapshot-strip" id="snapshot-strip" aria-live="polite">
+        <span class="meta-pill">snapshot <strong id="snapshot-id">loading…</strong></span>
+        <span class="meta-pill">batch <strong id="snapshot-batch">…</strong></span>
+        <span class="meta-pill">cases <strong id="snapshot-count">…</strong></span>
+      </div>
+      <span class="readonly-badge" title="The agent can read published snapshots and never change a verdict">
+        READ ONLY
+      </span>
+    </header>
+
+    <main class="desk">
+      <aside class="queue" aria-label="Exception queue">
+        <div class="queue-head">
+          <div class="queue-title-row">
+            <h2>Queue</h2>
+            <span class="muted small" id="queue-count"></span>
+          </div>
+          <div class="filters" id="filters" role="group" aria-label="Filter cases by status"></div>
+          <label class="search-label" for="case-search">Search transaction or merchant</label>
+          <input
+            id="case-search"
+            class="search-input"
+            type="search"
+            placeholder="tx_0000006 or merch_001"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p class="status-line" id="queue-status" role="status" aria-live="polite"></p>
+          <button class="btn" id="retry-queue" type="button" hidden>Retry</button>
+        </div>
+        <ul class="queue-list" id="queue-list" aria-label="Cases"></ul>
+      </aside>
+
+      <section class="case-pane" id="case-pane" aria-label="Case detail" tabindex="-1">
+        <div class="empty-state" id="case-empty">
+          <p class="eyebrow">Case desk</p>
+          <h2>Pick a case from the queue</h2>
+          <p class="muted">
+            The investigator explains the published verdict from the three legs, recomputes
+            the fee through FeeEngine, and cites every row it relies on. It cannot change a
+            status.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <noscript>
+      <p class="noscript">
+        The investigator workspace needs JavaScript to read the snapshot API. The API itself
+        is plain JSON at /api/summary and /api/cases.
+      </p>
+    </noscript>
+  </body>
+</html>
