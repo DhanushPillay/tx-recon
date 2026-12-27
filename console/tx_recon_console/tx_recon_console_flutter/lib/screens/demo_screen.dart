@@ -5,7 +5,7 @@ import 'package:tx_recon_console_client/tx_recon_console_client.dart';
 import '../widgets/kpi_row.dart';
 
 const sampleCsv = '''transaction_id,settled_amount_paise,currency
-demo-ok,97640,INR
+tx_0000001,24816,INR
 ghost,5000,INR''';
 
 /// Paste a settlement CSV; the server runs the same fee math as the

@@ -151,17 +151,17 @@ def render_seed_bundle(rate_card: dict, transactions: list[dict]) -> str:
 
 
 def run_trino(trino_url: str, sql: str, timeout_s: int = 120) -> list[list]:
-    """POST one statement and follow nextUri until it finishes."""
+    """POST one statement and accumulate every page until it finishes."""
+    rows: list[list] = []
     with httpx.Client(timeout=30) as client:
         info = client.post(f"{trino_url}/v1/statement", headers=_HEADERS, content=sql).json()
         deadline = time.time() + timeout_s
         while time.time() < deadline:
             if "error" in info:
                 raise RuntimeError(f"trino failed {sql!r}: {info['error']}")
-            if "data" in info:
-                return info["data"]
+            rows.extend(info.get("data") or [])
             if info.get("stats", {}).get("state") == "FINISHED" or "nextUri" not in info:
-                return []
+                return rows
             time.sleep(1)
             info = client.get(info["nextUri"]).json()
     raise RuntimeError(f"trino timed out on {sql!r}")
@@ -170,7 +170,7 @@ def run_trino(trino_url: str, sql: str, timeout_s: int = 120) -> list[list]:
 def fetch_mart_rows(trino_url: str, limit: int) -> list[dict]:
     sql = (
         f"SELECT {', '.join(MART_COLUMNS)} "  # noqa: S608 - constants and an int
-        f"FROM nessie.db.fact_reconciliation LIMIT {int(limit)}"
+        f"FROM nessie.db.fact_reconciliation ORDER BY transaction_id LIMIT {int(limit)}"
     )
     return [dict(zip(MART_COLUMNS, row, strict=True)) for row in run_trino(trino_url, sql)]
 

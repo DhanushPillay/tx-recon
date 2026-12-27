@@ -1,0 +1,3 @@
+# Regenerable export artifact; the shipped copy is embedded in
+# tx_recon_console_server/lib/src/recon/seed_bundle.dart
+transactions.json

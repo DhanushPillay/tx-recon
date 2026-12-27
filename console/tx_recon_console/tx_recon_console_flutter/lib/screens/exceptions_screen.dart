@@ -129,8 +129,9 @@ class _ExceptionsScreenState extends State<ExceptionsScreen> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (snapshot.hasError)
+              if (snapshot.hasError) {
                 return Center(child: Text('Load failed: ${snapshot.error}'));
+              }
               return TransactionTable(
                 transactions: snapshot.data ?? const [],
                 onTap: _openDetail,

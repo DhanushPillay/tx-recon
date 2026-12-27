@@ -62,8 +62,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
     }
-    if (_summary == null)
+    if (_summary == null) {
       return const Center(child: CircularProgressIndicator());
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
