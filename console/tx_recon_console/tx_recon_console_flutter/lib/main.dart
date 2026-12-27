@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 
 import 'client.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/demo_screen.dart';
+import 'screens/exceptions_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +13,6 @@ void main() async {
   runApp(const MyApp());
 }
 
-/// Builds a theme for the given [brightness].
 ThemeData _buildTheme(Brightness brightness) {
   return ThemeData(
     colorScheme: ColorScheme.fromSeed(
@@ -30,21 +32,66 @@ class MyApp extends StatelessWidget {
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
-      home: const MyHomePage(title: 'tx-recon console'),
+      home: const ConsoleShell(),
     );
   }
 }
 
-class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key, required this.title});
+/// Three-tab shell: overview, exception queue with approvals, demo matcher.
+class ConsoleShell extends StatefulWidget {
+  const ConsoleShell({super.key});
 
-  final String title;
+  @override
+  State<ConsoleShell> createState() => _ConsoleShellState();
+}
+
+class _ConsoleShellState extends State<ConsoleShell> {
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      DashboardScreen(
+        loadSummary: () => client.dashboard.summary(),
+        loadExceptions: () async {
+          final all = await client.transaction.list(
+            status: null,
+            limit: 200,
+            offset: 0,
+          );
+          return all
+              .where((t) => t.status.name.startsWith('EXCEPTION_'))
+              .toList();
+        },
+      ),
+      ExceptionsScreen(
+        load: ({status}) =>
+            client.transaction.list(status: status, limit: 200, offset: 0),
+        approve: (txnId, reason) async {
+          await client.approval.approve(txnId, reason);
+        },
+        loadHistory: (txnId) => client.approval.history(txnId),
+      ),
+      DemoScreen(runDemo: (csv) => client.recon.runDemo(csv)),
+    ];
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: const Center(child: Text('Reconciliation console')),
+      appBar: AppBar(title: const Text('tx-recon console')),
+      body: pages[_index],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.list_alt),
+            label: 'Exceptions',
+          ),
+          NavigationDestination(icon: Icon(Icons.play_arrow), label: 'Demo'),
+        ],
+      ),
     );
   }
 }
