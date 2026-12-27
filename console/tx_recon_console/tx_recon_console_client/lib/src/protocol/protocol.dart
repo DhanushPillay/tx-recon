@@ -12,6 +12,10 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:tx_recon_console_client/src/protocol/recon/approval_log.dart'
+    as _iv7am07a;
+import 'package:tx_recon_console_client/src/protocol/recon/recon_transaction.dart'
+    as _i1i9q8l3;
 import 'recon/approval_log.dart' as _iokb52c7;
 import 'recon/dashboard_summary.dart' as _ibzxwnf6;
 import 'recon/recon_status.dart' as _i6km2cbp;
@@ -43,6 +47,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ibzxwnf6.DashboardSummary?>,
           _isc.getType<_i6km2cbp.ReconStatus?>,
           _isc.getType<_isfnx2wj.ReconTransaction?>,
+          _isc.getType<List<_iv7am07a.ApprovalLog>>,
+          _isc.getType<List<_i1i9q8l3.ReconTransaction>>,
         ],
         modules: const [],
         classNames: const [
@@ -101,6 +107,18 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_isfnx2wj.ReconTransaction?>()) {
       return (data != null ? _isfnx2wj.ReconTransaction.fromJson(data) : null)
+          as T;
+    }
+    if (t == List<_iv7am07a.ApprovalLog>) {
+      return (data as List)
+              .map((e) => deserialize<_iv7am07a.ApprovalLog>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i1i9q8l3.ReconTransaction>) {
+      return (data as List)
+              .map((e) => deserialize<_i1i9q8l3.ReconTransaction>(e))
+              .toList()
           as T;
     }
     return super.deserialize<T>(data, t);

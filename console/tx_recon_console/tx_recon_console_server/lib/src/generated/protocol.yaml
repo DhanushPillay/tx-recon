@@ -1,0 +1,10 @@
+approval:
+  - approve:
+  - history:
+dashboard:
+  - summary:
+recon:
+  - runDemo:
+transaction:
+  - list:
+  - detail:

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 import scripts.export_console_seed as ex
@@ -26,10 +28,26 @@ def test_rate_card_covers_every_instrument(engine):
     card = ex.build_rate_card(engine)
     assert card["version"] == engine.config_version
     assert set(card["instruments"]) == set(ex.INSTRUMENTS)
+    assert card["defaultMdrBps"] == int(engine.default_mdr_bps)
+    assert card["defaultGstBps"] == round(engine.default_gst_pct * 100)
     for rate in card["instruments"].values():
         assert set(rate) == {"mdrBps", "gstBps", "tolerancePaise"}
         assert 0 <= rate["mdrBps"] <= 10000
         assert 0 <= rate["tolerancePaise"] <= 100
+
+
+def test_render_seed_bundle_round_trips(engine):
+    card = ex.build_rate_card(engine)
+    seed = ex.build_seed([_mart_row("t1", 100000, "MATCHED", 97640)], engine)
+    source = ex.render_seed_bundle(card, seed)
+    assert "// GENERATED" in source
+
+    def payload(const_name: str) -> str:
+        start = source.index(f"const {const_name} = r'''") + len(f"const {const_name} = r'''")
+        return source[start : source.index("'''", start)]
+
+    assert json.loads(payload("seedRateCardJson")) == card
+    assert json.loads(payload("seedTransactionsJson"))[0]["txnId"] == "t1"
 
 
 def _mart_row(txn_id: str, amount: int, status: str, settled: int | None) -> dict:

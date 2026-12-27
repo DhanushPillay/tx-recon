@@ -1,5 +1,7 @@
 {
   "version": "v2.0.0",
+  "defaultMdrBps": 150,
+  "defaultGstBps": 1800,
   "defaultTolerancePaise": 1,
   "instruments": {
     "UPI": {

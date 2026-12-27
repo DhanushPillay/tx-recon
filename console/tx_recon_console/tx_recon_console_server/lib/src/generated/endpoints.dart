@@ -11,6 +11,12 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _is;
+import 'package:tx_recon_console_server/src/generated/recon/recon_status.dart'
+    as _ibnpjnqr;
+import '../endpoints/approval_endpoint.dart' as _ilu0xghs;
+import '../endpoints/dashboard_endpoint.dart' as _ibmx856o;
+import '../endpoints/recon_endpoint.dart' as _i5dshnwc;
+import '../endpoints/transaction_endpoint.dart' as _iyokctnp;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -19,5 +25,181 @@ class Endpoints extends _is.EndpointDispatch {
   }
 
   @override
-  void initializeOwnEndpoints(_is.Server server) {}
+  void initializeOwnEndpoints(_is.Server server) {
+    var endpoints = <String, _is.Endpoint>{
+      'approval': _ilu0xghs.ApprovalEndpoint()
+        ..initialize(
+          server,
+          'approval',
+          null,
+        ),
+      'dashboard': _ibmx856o.DashboardEndpoint()
+        ..initialize(
+          server,
+          'dashboard',
+          null,
+        ),
+      'recon': _i5dshnwc.ReconEndpoint()
+        ..initialize(
+          server,
+          'recon',
+          null,
+        ),
+      'transaction': _iyokctnp.TransactionEndpoint()
+        ..initialize(
+          server,
+          'transaction',
+          null,
+        ),
+    };
+    connectors['approval'] = _is.EndpointConnector(
+      name: 'approval',
+      endpoint: endpoints['approval']!,
+      methodConnectors: {
+        'approve': _is.MethodConnector(
+          name: 'approve',
+          params: {
+            'txnId': _is.ParameterDescription(
+              name: 'txnId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'reason': _is.ParameterDescription(
+              name: 'reason',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['approval'] as _ilu0xghs.ApprovalEndpoint).approve(
+                    session,
+                    params['txnId'],
+                    params['reason'],
+                  ),
+        ),
+        'history': _is.MethodConnector(
+          name: 'history',
+          params: {
+            'txnId': _is.ParameterDescription(
+              name: 'txnId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['approval'] as _ilu0xghs.ApprovalEndpoint).history(
+                    session,
+                    params['txnId'],
+                  ),
+        ),
+      },
+    );
+    connectors['dashboard'] = _is.EndpointConnector(
+      name: 'dashboard',
+      endpoint: endpoints['dashboard']!,
+      methodConnectors: {
+        'summary': _is.MethodConnector(
+          name: 'summary',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['dashboard'] as _ibmx856o.DashboardEndpoint)
+                  .summary(session),
+        ),
+      },
+    );
+    connectors['recon'] = _is.EndpointConnector(
+      name: 'recon',
+      endpoint: endpoints['recon']!,
+      methodConnectors: {
+        'runDemo': _is.MethodConnector(
+          name: 'runDemo',
+          params: {
+            'settlementCsv': _is.ParameterDescription(
+              name: 'settlementCsv',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['recon'] as _i5dshnwc.ReconEndpoint).runDemo(
+                    session,
+                    params['settlementCsv'],
+                  ),
+        ),
+      },
+    );
+    connectors['transaction'] = _is.EndpointConnector(
+      name: 'transaction',
+      endpoint: endpoints['transaction']!,
+      methodConnectors: {
+        'list': _is.MethodConnector(
+          name: 'list',
+          params: {
+            'status': _is.ParameterDescription(
+              name: 'status',
+              type: _is.getType<_ibnpjnqr.ReconStatus?>(),
+              nullable: true,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['transaction'] as _iyokctnp.TransactionEndpoint)
+                      .list(
+                        session,
+                        status: params['status'],
+                        limit: params['limit'],
+                        offset: params['offset'],
+                      ),
+        ),
+        'detail': _is.MethodConnector(
+          name: 'detail',
+          params: {
+            'txnId': _is.ParameterDescription(
+              name: 'txnId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['transaction'] as _iyokctnp.TransactionEndpoint)
+                      .detail(
+                        session,
+                        params['txnId'],
+                      ),
+        ),
+      },
+    );
+  }
 }

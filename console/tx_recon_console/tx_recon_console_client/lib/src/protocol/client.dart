@@ -10,9 +10,113 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:tx_recon_console_client/src/protocol/recon/approval_log.dart'
+    as _iv7am07a;
+import 'package:tx_recon_console_client/src/protocol/recon/dashboard_summary.dart'
+    as _i15n6z1y;
+import 'package:tx_recon_console_client/src/protocol/recon/recon_status.dart'
+    as _inpdmobd;
+import 'package:tx_recon_console_client/src/protocol/recon/recon_transaction.dart'
+    as _i1i9q8l3;
 import 'protocol.dart' as _il2as5qe;
+
+/// Maker-checker approvals recorded for the audit trail.
+/// {@category Endpoint}
+class EndpointApproval extends _isc.EndpointRef {
+  EndpointApproval(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'approval';
+
+  /// Records an approval for [txnId]. The reconciliation status is left as
+  /// the matcher set it; the approval is an audit entry, not a re-match.
+  _ida.Future<_iv7am07a.ApprovalLog> approve(
+    String txnId,
+    String reason,
+  ) => caller.callServerEndpoint<_iv7am07a.ApprovalLog>(
+    'approval',
+    'approve',
+    {
+      'txnId': txnId,
+      'reason': reason,
+    },
+  );
+
+  _ida.Future<List<_iv7am07a.ApprovalLog>> history(String txnId) =>
+      caller.callServerEndpoint<List<_iv7am07a.ApprovalLog>>(
+        'approval',
+        'history',
+        {'txnId': txnId},
+      );
+}
+
+/// KPI summary for the reconciliation dashboard.
+/// {@category Endpoint}
+class EndpointDashboard extends _isc.EndpointRef {
+  EndpointDashboard(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'dashboard';
+
+  _ida.Future<_i15n6z1y.DashboardSummary> summary() =>
+      caller.callServerEndpoint<_i15n6z1y.DashboardSummary>(
+        'dashboard',
+        'summary',
+        {},
+      );
+}
+
+/// Runs the demo matcher over an uploaded settlement CSV.
+/// {@category Endpoint}
+class EndpointRecon extends _isc.EndpointRef {
+  EndpointRecon(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'recon';
+
+  /// Classifies settlement rows against the stored webhooks with the same
+  /// fee math as the pipeline, then upserts the results as demo rows.
+  _ida.Future<_i15n6z1y.DashboardSummary> runDemo(String settlementCsv) =>
+      caller.callServerEndpoint<_i15n6z1y.DashboardSummary>(
+        'recon',
+        'runDemo',
+        {'settlementCsv': settlementCsv},
+      );
+}
+
+/// Read access to the reconciliation queue.
+/// {@category Endpoint}
+class EndpointTransaction extends _isc.EndpointRef {
+  EndpointTransaction(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'transaction';
+
+  /// One page of reconciled transactions, newest first.
+  _ida.Future<List<_i1i9q8l3.ReconTransaction>> list({
+    _inpdmobd.ReconStatus? status,
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<List<_i1i9q8l3.ReconTransaction>>(
+    'transaction',
+    'list',
+    {
+      'status': status,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  _ida.Future<_i1i9q8l3.ReconTransaction?> detail(String txnId) =>
+      caller.callServerEndpoint<_i1i9q8l3.ReconTransaction?>(
+        'transaction',
+        'detail',
+        {'txnId': txnId},
+      );
+}
 
 class Client extends _isc.ServerpodClientShared {
   Client(
@@ -42,8 +146,21 @@ class Client extends _isc.ServerpodClientShared {
          httpClientOverride: httpClientOverride,
        );
 
+  late final EndpointApproval approval = EndpointApproval(this);
+
+  late final EndpointDashboard dashboard = EndpointDashboard(this);
+
+  late final EndpointRecon recon = EndpointRecon(this);
+
+  late final EndpointTransaction transaction = EndpointTransaction(this);
+
   @override
-  Map<String, _isc.EndpointRef> get endpointRefLookup => {};
+  Map<String, _isc.EndpointRef> get endpointRefLookup => {
+    'approval': approval,
+    'dashboard': dashboard,
+    'recon': recon,
+    'transaction': transaction,
+  };
 
   @override
   Map<String, _isc.ModuleEndpointCaller> get moduleLookup => {};

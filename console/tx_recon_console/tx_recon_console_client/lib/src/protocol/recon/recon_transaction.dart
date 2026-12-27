@@ -87,7 +87,7 @@ abstract class ReconTransaction
   /// Gross amount charged to the customer, in paise.
   int amountPaise;
 
-  /// Expected fee (MDR before GST), in paise.
+  /// Expected total fee (MDR + GST), in paise.
   int feePaise;
 
   /// Expected GST on the fee, in paise.

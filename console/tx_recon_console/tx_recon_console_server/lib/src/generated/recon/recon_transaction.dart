@@ -90,7 +90,7 @@ abstract class ReconTransaction
   /// Gross amount charged to the customer, in paise.
   int amountPaise;
 
-  /// Expected fee (MDR before GST), in paise.
+  /// Expected total fee (MDR + GST), in paise.
   int feePaise;
 
   /// Expected GST on the fee, in paise.
@@ -426,7 +426,7 @@ class ReconTransactionTable extends _is.Table<int?> {
   /// Gross amount charged to the customer, in paise.
   late final _is.ColumnInt amountPaise;
 
-  /// Expected fee (MDR before GST), in paise.
+  /// Expected total fee (MDR + GST), in paise.
   late final _is.ColumnInt feePaise;
 
   /// Expected GST on the fee, in paise.

@@ -7,7 +7,7 @@ fields:
   txnId: String
   ### Gross amount charged to the customer, in paise.
   amountPaise: int
-  ### Expected fee (MDR before GST), in paise.
+  ### Expected total fee (MDR + GST), in paise.
   feePaise: int
   ### Expected GST on the fee, in paise.
   gstPaise: int

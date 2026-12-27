@@ -1,0 +1,164 @@
+import 'package:test/test.dart';
+import 'package:tx_recon_console_server/src/generated/recon/recon_status.dart';
+import 'package:tx_recon_console_server/src/generated/recon/recon_transaction.dart';
+import 'package:tx_recon_console_server/src/recon/console_seed.dart';
+import 'package:tx_recon_console_server/src/recon/fee_math.dart';
+import 'package:tx_recon_console_server/src/endpoints/recon_endpoint.dart';
+import 'test_tools/serverpod_test_tools.dart';
+
+ReconTransaction _txn(
+  String id,
+  ReconStatus status, {
+  int amount = 100000,
+  int? settled = 97640,
+}) {
+  return ReconTransaction(
+    txnId: id,
+    amountPaise: amount,
+    feePaise: 2360,
+    gstPaise: 360,
+    netPaise: amount - 2360,
+    settledPaise: settled,
+    currency: 'INR',
+    status: status,
+    merchantId: 'm_1',
+    instrumentType: 'UPI',
+    isDemo: false,
+  );
+}
+
+void main() {
+  withServerpod('Given the console endpoints', (sessionBuilder, endpoints) {
+    late int expectedNet;
+
+    setUpAll(() {
+      final rate = bundledRateCard.rateFor('UPI');
+      expectedNet = computeFee(
+        100000,
+        mdrBps: rate.mdrBps,
+        gstBps: rate.gstBps,
+      ).netPaise;
+    });
+
+    test('dashboard summary reports counts', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(
+        session,
+        [
+          _txn('dash-1', ReconStatus.MATCHED),
+          _txn('dash-2', ReconStatus.EXCEPTION_FEE_MISMATCH),
+        ],
+      );
+
+      final summary = await endpoints.dashboard.summary(sessionBuilder);
+      expect(summary.matched, greaterThanOrEqualTo(1));
+      expect(summary.exceptions, greaterThanOrEqualTo(1));
+      expect(summary.matchRate, inInclusiveRange(0, 1));
+    });
+
+    test('transaction list filters, pages and details', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(
+        session,
+        [
+          _txn('list-1', ReconStatus.MATCHED),
+          _txn('list-2', ReconStatus.MATCHED),
+          _txn('list-3', ReconStatus.EXCEPTION_MISSING_WEBHOOK),
+        ],
+      );
+
+      final matched = await endpoints.transaction.list(
+        sessionBuilder,
+        status: ReconStatus.MATCHED,
+        limit: 1,
+        offset: 0,
+      );
+      expect(matched, hasLength(1));
+      expect(matched.single.status, ReconStatus.MATCHED);
+
+      final page2 = await endpoints.transaction.list(
+        sessionBuilder,
+        status: ReconStatus.MATCHED,
+        limit: 1,
+        offset: 1,
+      );
+      expect(page2.single.txnId, isNot(matched.single.txnId));
+
+      final detail = await endpoints.transaction.detail(
+        sessionBuilder,
+        'list-3',
+      );
+      expect(detail?.status, ReconStatus.EXCEPTION_MISSING_WEBHOOK);
+      expect(
+        await endpoints.transaction.detail(sessionBuilder, 'nope'),
+        isNull,
+      );
+    });
+
+    test('runDemo classifies uploaded settlement rows', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(session, [
+        _txn('demo-ok', ReconStatus.PENDING_RECONCILIATION),
+      ]);
+
+      final csv =
+          'transaction_id,settled_amount_paise,currency\n'
+          'demo-ok,$expectedNet,INR\n'
+          'demo-ok,$expectedNet,INR\n'
+          'ghost,5000,INR\n';
+
+      final summary = await endpoints.recon.runDemo(sessionBuilder, csv);
+      expect(summary.matchRate, inInclusiveRange(0, 1));
+
+      final matched = await ReconTransaction.db.findFirstRow(
+        session,
+        where: (t) => t.txnId.equals('demo-ok'),
+      );
+      expect(matched!.status, ReconStatus.EXCEPTION_DUPLICATE_SETTLEMENT);
+
+      final ghost = await ReconTransaction.db.findFirstRow(
+        session,
+        where: (t) => t.txnId.equals('ghost'),
+      );
+      expect(ghost!.status, ReconStatus.EXCEPTION_MISSING_WEBHOOK);
+      expect(ghost.isDemo, isTrue);
+    });
+
+    test('runDemo rejects oversized uploads', () async {
+      final oversized = 'x' * (ReconEndpoint.maxUploadBytes + 1);
+      expect(
+        () => endpoints.recon.runDemo(sessionBuilder, oversized),
+        throwsA(anything),
+      );
+    });
+
+    test('approve records history and validates input', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(session, [
+        _txn('appr-1', ReconStatus.EXCEPTION_FEE_MISMATCH),
+      ]);
+
+      final log = await endpoints.approval.approve(
+        sessionBuilder,
+        'appr-1',
+        'checked bank statement',
+      );
+      expect(log.txnId, 'appr-1');
+
+      final history = await endpoints.approval.history(
+        sessionBuilder,
+        'appr-1',
+      );
+      expect(history.single.reason, 'checked bank statement');
+
+      expect(
+        () => endpoints.approval.approve(sessionBuilder, 'appr-1', '  '),
+        throwsA(anything),
+      );
+      expect(
+        () => endpoints.approval.approve(sessionBuilder, 'nope', 'why'),
+        throwsA(anything),
+      );
+    });
+  });
+}
