@@ -21,6 +21,8 @@ import 'package:tx_recon_console_client/src/protocol/recon/recon_status.dart'
     as _inpdmobd;
 import 'package:tx_recon_console_client/src/protocol/recon/recon_transaction.dart'
     as _i1i9q8l3;
+import 'package:tx_recon_console_client/src/protocol/recon/status_count.dart'
+    as _i7jvmk5x;
 import 'protocol.dart' as _il2as5qe;
 
 /// Maker-checker approvals recorded for the audit trail.
@@ -67,6 +69,14 @@ class EndpointDashboard extends _isc.EndpointRef {
         'summary',
         {},
       );
+
+  /// Row counts per reconciliation status, busiest first.
+  _ida.Future<List<_i7jvmk5x.StatusCount>> breakdown() =>
+      caller.callServerEndpoint<List<_i7jvmk5x.StatusCount>>(
+        'dashboard',
+        'breakdown',
+        {},
+      );
 }
 
 /// Runs the demo matcher over an uploaded settlement CSV.
@@ -108,6 +118,15 @@ class EndpointTransaction extends _isc.EndpointRef {
       'limit': limit,
       'offset': offset,
     },
+  );
+
+  /// Newest exception rows across every EXCEPTION_* status.
+  _ida.Future<List<_i1i9q8l3.ReconTransaction>> recentExceptions({
+    required int limit,
+  }) => caller.callServerEndpoint<List<_i1i9q8l3.ReconTransaction>>(
+    'transaction',
+    'recentExceptions',
+    {'limit': limit},
   );
 
   _ida.Future<_i1i9q8l3.ReconTransaction?> detail(String txnId) =>

@@ -2,7 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tx_recon_console/client.dart';
+import 'package:tx_recon_console/format.dart';
+import 'package:tx_recon_console/screens/dashboard_screen.dart';
 import 'package:tx_recon_console/screens/demo_screen.dart';
+import 'package:tx_recon_console/screens/exceptions_screen.dart';
+import 'package:tx_recon_console/theme.dart';
 import 'package:tx_recon_console/widgets/approve_dialog.dart';
 import 'package:tx_recon_console/widgets/kpi_row.dart';
 import 'package:tx_recon_console/widgets/status_chip.dart';
@@ -13,6 +17,33 @@ DashboardSummary _summary() => DashboardSummary(
   exceptions: 1,
   matchRate: 0.75,
   residualPaise: 500,
+);
+
+ReconTransaction _tx(
+  String id, {
+  ReconStatus status = ReconStatus.EXCEPTION_FEE_MISMATCH,
+  int amount = 25415,
+  int fee = 599,
+  int gst = 91,
+  int? settled,
+}) => ReconTransaction(
+  txnId: id,
+  amountPaise: amount,
+  feePaise: fee,
+  gstPaise: gst,
+  netPaise: amount - fee,
+  currency: 'INR',
+  status: status,
+  merchantId: 'merch_101',
+  instrumentType: 'CREDIT_CARD',
+  isDemo: false,
+  settledPaise: settled,
+  transactedAt: DateTime.utc(2025, 3, 25, 18, 30),
+);
+
+Widget _wrap(Widget child) => MaterialApp(
+  theme: buildConsoleTheme(),
+  home: Scaffold(body: child),
 );
 
 void main() {
@@ -28,44 +59,72 @@ void main() {
     expect(deriveCloudApiUrl(Uri.parse('http://localhost:8082/')), isNull);
   });
 
-  testWidgets('KPI row renders match rate and residual', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: KpiRow(summary: _summary())),
-      ),
-    );
-    expect(find.text('75.0%'), findsOneWidget);
-    expect(find.text('5.00'), findsOneWidget);
+  test('format helpers produce exact rupee and count strings', () {
+    expect(formatPaise(97640), '976.40');
+    expect(formatPaise(500), '5.00');
+    expect(formatPaise(-500), '-5.00');
+    expect(formatMoney(28369549), '₹2,83,695.49');
+    expect(formatMoney(500), '₹5.00');
+    expect(formatMoney(100000), '₹1,000.00');
+    expect(formatMoney(10000000), '₹1,00,000.00');
+    expect(formatCount(1858), '1,858');
+    expect(formatDateTime(null), '—');
   });
 
-  testWidgets('status chip colours exceptions red and matches green', (
+  test('status labels and colours follow the pipeline vocabulary', () {
+    expect(statusLabel(ReconStatus.EXCEPTION_FEE_MISMATCH), 'Fee mismatch');
+    expect(
+      statusLabel(ReconStatus.EXCEPTION_LATE_UNRESOLVED),
+      'Late, unresolved',
+    );
+    expect(statusColor(ReconStatus.MATCHED), ConsoleColors.success);
+    expect(
+      statusColor(ReconStatus.PENDING_RECONCILIATION),
+      ConsoleColors.textMuted,
+    );
+    expect(
+      statusColor(ReconStatus.EXCEPTION_FEE_MISMATCH),
+      ConsoleColors.danger,
+    );
+    expect(
+      statusColor(ReconStatus.EXCEPTION_LATE_UNRESOLVED),
+      ConsoleColors.warning,
+    );
+  });
+
+  testWidgets('KPI row renders match rate, counts and Indian rupee residual', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(KpiRow(summary: _summary())));
+    expect(find.text('75.0%'), findsOneWidget);
+    expect(find.text('₹5.00'), findsOneWidget);
+    expect(
+      find.text('3 matched of 4 resolved · pending excluded'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('status chip shows human labels and raw code in tooltip', (
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              StatusChip(status: ReconStatus.MATCHED),
-              StatusChip(status: ReconStatus.EXCEPTION_FEE_MISMATCH),
-            ],
-          ),
+      _wrap(
+        const Column(
+          children: [
+            StatusChip(status: ReconStatus.MATCHED),
+            StatusChip(status: ReconStatus.EXCEPTION_FEE_MISMATCH),
+          ],
         ),
       ),
     );
-    expect(find.text('MATCHED'), findsOneWidget);
-    expect(find.text('EXCEPTION_FEE_MISMATCH'), findsOneWidget);
-    expect(statusColor(ReconStatus.MATCHED), Colors.green);
-    expect(statusColor(ReconStatus.EXCEPTION_FEE_MISMATCH), Colors.red);
+    expect(find.text('Matched'), findsOneWidget);
+    expect(find.text('Fee mismatch'), findsOneWidget);
+    expect(find.byTooltip('EXCEPTION_FEE_MISMATCH'), findsOneWidget);
   });
 
   testWidgets('approve stays disabled until a reason is typed', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ApproveDialog(txnId: 't1', onApprove: (_) async {}),
-        ),
-      ),
+      _wrap(ApproveDialog(txnId: 't1', onApprove: (_) async {})),
     );
     final button = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Record approval'),
@@ -79,11 +138,30 @@ void main() {
     expect(updated.onPressed, isNotNull);
   });
 
-  testWidgets('demo run button disabled for empty CSV', (tester) async {
+  testWidgets('approve shows the failure inline when the server rejects', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: DemoScreen(runDemo: (_) async => _summary())),
+      _wrap(
+        ApproveDialog(
+          txnId: 't1',
+          onApprove: (_) async => throw Exception('write denied'),
+        ),
       ),
+    );
+    await tester.enterText(find.byType(TextField), 'checked bank statement');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Record approval'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Approval failed'), findsOneWidget);
+    expect(find.textContaining('write denied'), findsOneWidget);
+  });
+
+  testWidgets('demo run button disabled for empty CSV, enabled after input', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(DemoScreen(runDemo: (_) async => _summary())),
     );
     final button = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Run demo'),
@@ -97,5 +175,186 @@ void main() {
           .onPressed,
       isNotNull,
     );
+  });
+
+  testWidgets('demo load sample fills the CSV and runs to a summary', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(DemoScreen(runDemo: (_) async => _summary())),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Load sample'));
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, sampleCsv);
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Run demo'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Run demo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Run result'), findsOneWidget);
+    expect(find.text('75.0%'), findsOneWidget);
+    expect(find.textContaining('upserted into the queue'), findsOneWidget);
+  });
+
+  testWidgets('demo shows an error box when the server rejects the CSV', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        DemoScreen(
+          runDemo: (_) async => throw Exception('missing column currency'),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'a,b\n1,2');
+    await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Run demo'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Run demo'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't run the demo"), findsOneWidget);
+    expect(find.textContaining('missing column currency'), findsOneWidget);
+  });
+
+  testWidgets('exceptions screen filters by reason and clears the filter', (
+    tester,
+  ) async {
+    final calls = <ReconStatus?>[];
+    final feeTx = _tx('t1', status: ReconStatus.EXCEPTION_FEE_MISMATCH);
+    Future<List<ReconTransaction>> load({ReconStatus? status}) async {
+      calls.add(status);
+      if (status == null || status == ReconStatus.EXCEPTION_FEE_MISMATCH) {
+        return [feeTx];
+      }
+      return [];
+    }
+
+    await tester.pumpWidget(
+      _wrap(
+        ExceptionsScreen(
+          load: load,
+          approve: (_, _) async {},
+          loadHistory: (_) async => [],
+          loadCounts: () async => [
+            StatusCount(status: ReconStatus.MATCHED, count: 5),
+            StatusCount(
+              status: ReconStatus.EXCEPTION_FEE_MISMATCH,
+              count: 1,
+            ),
+            StatusCount(
+              status: ReconStatus.EXCEPTION_MISSING_WEBHOOK,
+              count: 2,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Exception queue'), findsOneWidget);
+    expect(find.text('All · 3'), findsOneWidget);
+    expect(find.text('Fee mismatch · 1'), findsOneWidget);
+    expect(find.text('Missing webhook · 2'), findsOneWidget);
+    expect(find.text('Showing 1 exceptions'), findsOneWidget);
+    expect(find.text('t1'), findsOneWidget);
+
+    await tester.tap(find.text('Missing webhook · 2'));
+    await tester.pumpAndSettle();
+    expect(calls.last, ReconStatus.EXCEPTION_MISSING_WEBHOOK);
+    expect(find.text('No missing webhook rows'), findsOneWidget);
+    expect(find.text('Show all exceptions'), findsOneWidget);
+
+    await tester.tap(find.text('Show all exceptions'));
+    await tester.pumpAndSettle();
+    expect(calls.last, isNull);
+    expect(find.text('t1'), findsOneWidget);
+  });
+
+  testWidgets('exception row opens detail with approval history', (
+    tester,
+  ) async {
+    final feeTx = _tx('t1', status: ReconStatus.EXCEPTION_FEE_MISMATCH);
+    await tester.pumpWidget(
+      _wrap(
+        ExceptionsScreen(
+          load: ({status}) async => [feeTx],
+          approve: (_, _) async {},
+          loadHistory: (_) async => [
+            ApprovalLog(
+              txnId: 't1',
+              reason: 'checked against bank statement',
+              approvedAt: DateTime.utc(2025, 3, 26, 10),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('t1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approval history'), findsOneWidget);
+    expect(find.text('checked against bank statement'), findsOneWidget);
+    expect(find.text('Approve…'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approval history'), findsNothing);
+  });
+
+  testWidgets('dashboard shows KPIs, exception mix and recent exceptions', (
+    tester,
+  ) async {
+    final opened = <ReconStatus?>[];
+    await tester.pumpWidget(
+      _wrap(
+        DashboardScreen(
+          loadSummary: () async => _summary(),
+          loadBreakdown: () async => [
+            StatusCount(status: ReconStatus.MATCHED, count: 3),
+            StatusCount(status: ReconStatus.EXCEPTION_FEE_MISMATCH, count: 1),
+          ],
+          loadRecent: () async => [
+            _tx('t2', status: ReconStatus.EXCEPTION_MISSING_WEBHOOK),
+          ],
+          onOpenExceptions: opened.add,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reconciliation overview'), findsOneWidget);
+    expect(find.text('75.0%'), findsOneWidget);
+    expect(find.text('Exception mix'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Fee mismatch'));
+    await tester.tap(find.text('Fee mismatch'));
+    expect(opened.last, ReconStatus.EXCEPTION_FEE_MISMATCH);
+
+    await tester.ensureVisible(find.text('View all'));
+    await tester.tap(find.text('View all'));
+    expect(opened.last, isNull);
+    expect(opened.length, 2);
+  });
+
+  testWidgets('dashboard error state retries and recovers', (tester) async {
+    var fail = true;
+    var summaryCalls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        DashboardScreen(
+          loadSummary: () async {
+            summaryCalls++;
+            if (fail) throw Exception('offline');
+            return _summary();
+          },
+          loadBreakdown: () async => const [],
+          loadRecent: () async => const [],
+          onOpenExceptions: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the dashboard"), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(summaryCalls, 2);
+    expect(find.text('75.0%'), findsOneWidget);
   });
 }

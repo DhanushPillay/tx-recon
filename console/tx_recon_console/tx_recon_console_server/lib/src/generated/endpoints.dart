@@ -116,6 +116,16 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['dashboard'] as _ibmx856o.DashboardEndpoint)
                   .summary(session),
         ),
+        'breakdown': _is.MethodConnector(
+          name: 'breakdown',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['dashboard'] as _ibmx856o.DashboardEndpoint)
+                  .breakdown(session),
+        ),
       },
     );
     connectors['recon'] = _is.EndpointConnector(
@@ -177,6 +187,26 @@ class Endpoints extends _is.EndpointDispatch {
                         status: params['status'],
                         limit: params['limit'],
                         offset: params['offset'],
+                      ),
+        ),
+        'recentExceptions': _is.MethodConnector(
+          name: 'recentExceptions',
+          params: {
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['transaction'] as _iyokctnp.TransactionEndpoint)
+                      .recentExceptions(
+                        session,
+                        limit: params['limit'],
                       ),
         ),
         'detail': _is.MethodConnector(

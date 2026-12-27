@@ -49,6 +49,7 @@ class ReconEndpoint extends Endpoint {
           status: ReconStatus.EXCEPTION_MISSING_WEBHOOK,
           merchantId: 'unknown',
           instrumentType: 'UPI',
+          transactedAt: DateTime.now().toUtc(),
           isDemo: true,
         );
         continue;

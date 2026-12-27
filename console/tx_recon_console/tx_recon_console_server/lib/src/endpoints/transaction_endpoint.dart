@@ -22,6 +22,23 @@ class TransactionEndpoint extends Endpoint {
     );
   }
 
+  /// Newest exception rows across every EXCEPTION_* status.
+  Future<List<ReconTransaction>> recentExceptions(
+    Session session, {
+    int limit = 6,
+  }) async {
+    await ensureSeeded(session);
+    return ReconTransaction.db.find(
+      session,
+      where: (t) => t.status.notInSet(const {
+        ReconStatus.MATCHED,
+        ReconStatus.PENDING_RECONCILIATION,
+      }),
+      orderByList: (t) => [t.transactedAt.desc(), t.id.desc()],
+      limit: limit.clamp(1, 50),
+    );
+  }
+
   Future<ReconTransaction?> detail(Session session, String txnId) async {
     await ensureSeeded(session);
     return ReconTransaction.db.findFirstRow(

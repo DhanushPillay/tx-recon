@@ -9,4 +9,10 @@ class DashboardEndpoint extends Endpoint {
     await ensureSeeded(session);
     return summarize(await ReconTransaction.db.find(session));
   }
+
+  /// Row counts per reconciliation status, busiest first.
+  Future<List<StatusCount>> breakdown(Session session) async {
+    await ensureSeeded(session);
+    return countByStatus(await ReconTransaction.db.find(session));
+  }
 }

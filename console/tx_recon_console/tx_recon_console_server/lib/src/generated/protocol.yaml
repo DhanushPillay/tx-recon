@@ -3,8 +3,10 @@ approval:
   - history:
 dashboard:
   - summary:
+  - breakdown:
 recon:
   - runDemo:
 transaction:
   - list:
+  - recentExceptions:
   - detail:

@@ -23,6 +23,8 @@ import 'package:tx_recon_console_server/src/generated/recon/recon_status.dart'
     as _ibnpjnqr;
 import 'package:tx_recon_console_server/src/generated/recon/recon_transaction.dart'
     as _iiwrq4na;
+import 'package:tx_recon_console_server/src/generated/recon/status_count.dart'
+    as _ix8vq4a3;
 import 'package:tx_recon_console_server/src/generated/protocol.dart';
 import 'package:tx_recon_console_server/src/generated/endpoints.dart';
 export 'package:serverpod_test/serverpod_test_public_exports.dart';
@@ -307,6 +309,36 @@ class _DashboardEndpoint {
       }
     });
   }
+
+  _ida.Future<List<_ix8vq4a3.StatusCount>> breakdown(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'dashboard',
+            method: 'breakdown',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'dashboard',
+          methodName: 'breakdown',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ix8vq4a3.StatusCount>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
 }
 
 class _ReconEndpoint {
@@ -383,6 +415,37 @@ class _TransactionEndpoint {
             'limit': limit,
             'offset': offset,
           }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_iiwrq4na.ReconTransaction>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_iiwrq4na.ReconTransaction>> recentExceptions(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'transaction',
+            method: 'recentExceptions',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'transaction',
+          methodName: 'recentExceptions',
+          parameters: _ist.testObjectToJson({'limit': limit}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =

@@ -1,0 +1,5 @@
+### Count of transactions sharing one reconciliation status.
+class: StatusCount
+fields:
+  status: ReconStatus
+  count: int

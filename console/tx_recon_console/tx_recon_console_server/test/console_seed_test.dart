@@ -46,4 +46,35 @@ void main() {
     expect(bundledRateCard.version, isNotEmpty);
     expect(bundledRateCard.rateFor('UPI').mdrBps, isNonNegative);
   });
+
+  test('bundled seed timestamps parse to real dates', () {
+    expect(bundledTransactions, isNotEmpty);
+    expect(bundledTransactions.every((t) => t.transactedAt != null), isTrue);
+  });
+
+  test('countByStatus sorts busiest first and breaks ties by name', () {
+    final counts = countByStatus([
+      _txn('a', ReconStatus.MATCHED),
+      _txn('b', ReconStatus.EXCEPTION_FEE_MISMATCH),
+      _txn('c', ReconStatus.EXCEPTION_FEE_MISMATCH),
+      _txn('d', ReconStatus.PENDING_RECONCILIATION),
+      _txn('e', ReconStatus.EXCEPTION_FEE_MISMATCH),
+      _txn('f', ReconStatus.PENDING_RECONCILIATION),
+    ]);
+    expect(counts.map((c) => c.status).toList(), [
+      ReconStatus.EXCEPTION_FEE_MISMATCH,
+      ReconStatus.PENDING_RECONCILIATION,
+      ReconStatus.MATCHED,
+    ]);
+    expect(counts.map((c) => c.count).toList(), [3, 2, 1]);
+
+    final tie = countByStatus([
+      _txn('g', ReconStatus.MATCHED),
+      _txn('h', ReconStatus.EXCEPTION_FEE_MISMATCH),
+    ]);
+    expect(tie.map((c) => c.status.name).toList(), [
+      'EXCEPTION_FEE_MISMATCH',
+      'MATCHED',
+    ]);
+  });
 }

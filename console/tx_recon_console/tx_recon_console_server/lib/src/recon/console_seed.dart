@@ -23,7 +23,6 @@ List<ReconTransaction> _parseTransactions(String source) {
 }
 
 ReconTransaction _transactionFromSeed(Map<String, dynamic> row) {
-  final transactedAt = row['transactedAt'] as String?;
   return ReconTransaction(
     txnId: row['txnId'] as String,
     amountPaise: row['amountPaise'] as int,
@@ -36,11 +35,37 @@ ReconTransaction _transactionFromSeed(Map<String, dynamic> row) {
     merchantId: row['merchantId'] as String,
     instrumentType: row['instrumentType'] as String,
     bankRefId: row['bankRefId'] as String?,
-    transactedAt: transactedAt == null
-        ? null
-        : DateTime.tryParse(transactedAt.replaceFirst(' ', 'T')),
+    transactedAt: _parseTimestamp(row['transactedAt'] as String?),
     isDemo: false,
   );
+}
+
+/// Spark emits `2025-03-25 18:30:00.000 UTC`; Dart's parser wants a `T`
+/// separator and a `Z` suffix.
+DateTime? _parseTimestamp(String? raw) {
+  if (raw == null) return null;
+  var normalized = raw.trim().replaceFirst(' ', 'T');
+  if (normalized.endsWith(' UTC')) {
+    normalized = '${normalized.substring(0, normalized.length - 4)}Z';
+  }
+  return DateTime.tryParse(normalized);
+}
+
+/// Counts rows per status, busiest first, ties broken by status name.
+List<StatusCount> countByStatus(Iterable<ReconTransaction> rows) {
+  final counts = <ReconStatus, int>{};
+  for (final row in rows) {
+    counts[row.status] = (counts[row.status] ?? 0) + 1;
+  }
+  final result = [
+    for (final entry in counts.entries)
+      StatusCount(status: entry.key, count: entry.value),
+  ];
+  result.sort((a, b) {
+    final byCount = b.count.compareTo(a.count);
+    return byCount != 0 ? byCount : a.status.name.compareTo(b.status.name);
+  });
+  return result;
 }
 
 /// Match-rate summary over [rows], mirroring sql/questions/kpi_match_rate.sql:

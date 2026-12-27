@@ -95,6 +95,49 @@ void main() {
       );
     });
 
+    test('dashboard breakdown counts rows per status, busiest first', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(session, [
+        _txn('brk-1', ReconStatus.EXCEPTION_CURRENCY_MISMATCH),
+        _txn('brk-2', ReconStatus.EXCEPTION_CURRENCY_MISMATCH),
+      ]);
+
+      final breakdown = await endpoints.dashboard.breakdown(sessionBuilder);
+      final currency = breakdown.firstWhere(
+        (c) => c.status == ReconStatus.EXCEPTION_CURRENCY_MISMATCH,
+      );
+      expect(currency.count, greaterThanOrEqualTo(2));
+      for (var i = 1; i < breakdown.length; i++) {
+        expect(
+          breakdown[i - 1].count,
+          greaterThanOrEqualTo(breakdown[i].count),
+        );
+      }
+    });
+
+    test('recentExceptions only returns exception rows', () async {
+      final session = sessionBuilder.build();
+      await ReconTransaction.db.insert(session, [
+        _txn('rec-exc', ReconStatus.EXCEPTION_FEE_MISMATCH),
+        _txn('rec-ok', ReconStatus.MATCHED),
+        _txn('rec-pending', ReconStatus.PENDING_RECONCILIATION),
+      ]);
+
+      final recent = await endpoints.transaction.recentExceptions(
+        sessionBuilder,
+        limit: 50,
+      );
+      final ids = recent.map((t) => t.txnId).toList();
+      expect(recent, isNotEmpty);
+      expect(
+        recent.every((t) => t.status.name.startsWith('EXCEPTION_')),
+        isTrue,
+      );
+      expect(ids, contains('rec-exc'));
+      expect(ids, isNot(contains('rec-ok')));
+      expect(ids, isNot(contains('rec-pending')));
+    });
+
     test('runDemo classifies uploaded settlement rows', () async {
       final session = sessionBuilder.build();
       await ReconTransaction.db.insert(session, [

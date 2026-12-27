@@ -16,14 +16,18 @@ import 'package:tx_recon_console_client/src/protocol/recon/approval_log.dart'
     as _iv7am07a;
 import 'package:tx_recon_console_client/src/protocol/recon/recon_transaction.dart'
     as _i1i9q8l3;
+import 'package:tx_recon_console_client/src/protocol/recon/status_count.dart'
+    as _i7jvmk5x;
 import 'recon/approval_log.dart' as _iokb52c7;
 import 'recon/dashboard_summary.dart' as _ibzxwnf6;
 import 'recon/recon_status.dart' as _i6km2cbp;
 import 'recon/recon_transaction.dart' as _isfnx2wj;
+import 'recon/status_count.dart' as _isanmivj;
 export 'recon/approval_log.dart';
 export 'recon/dashboard_summary.dart';
 export 'recon/recon_status.dart';
 export 'recon/recon_transaction.dart';
+export 'recon/status_count.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -43,11 +47,14 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ibzxwnf6.DashboardSummary>,
           _isc.getType<_i6km2cbp.ReconStatus>,
           _isc.getType<_isfnx2wj.ReconTransaction>,
+          _isc.getType<_isanmivj.StatusCount>,
           _isc.getType<_iokb52c7.ApprovalLog?>,
           _isc.getType<_ibzxwnf6.DashboardSummary?>,
           _isc.getType<_i6km2cbp.ReconStatus?>,
           _isc.getType<_isfnx2wj.ReconTransaction?>,
+          _isc.getType<_isanmivj.StatusCount?>,
           _isc.getType<List<_iv7am07a.ApprovalLog>>,
+          _isc.getType<List<_i7jvmk5x.StatusCount>>,
           _isc.getType<List<_i1i9q8l3.ReconTransaction>>,
         ],
         modules: const [],
@@ -56,6 +63,7 @@ class Protocol extends _isc.SerializationManager
           'DashboardSummary',
           'ReconStatus',
           'ReconTransaction',
+          'StatusCount',
         ],
       );
 
@@ -95,6 +103,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _isfnx2wj.ReconTransaction) {
       return _isfnx2wj.ReconTransaction.fromJson(data) as T;
     }
+    if (t == _isanmivj.StatusCount) {
+      return _isanmivj.StatusCount.fromJson(data) as T;
+    }
     if (t == _isc.getType<_iokb52c7.ApprovalLog?>()) {
       return (data != null ? _iokb52c7.ApprovalLog.fromJson(data) : null) as T;
     }
@@ -109,9 +120,18 @@ class Protocol extends _isc.SerializationManager
       return (data != null ? _isfnx2wj.ReconTransaction.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_isanmivj.StatusCount?>()) {
+      return (data != null ? _isanmivj.StatusCount.fromJson(data) : null) as T;
+    }
     if (t == List<_iv7am07a.ApprovalLog>) {
       return (data as List)
               .map((e) => deserialize<_iv7am07a.ApprovalLog>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i7jvmk5x.StatusCount>) {
+      return (data as List)
+              .map((e) => deserialize<_i7jvmk5x.StatusCount>(e))
               .toList()
           as T;
     }
@@ -130,6 +150,7 @@ class Protocol extends _isc.SerializationManager
       _ibzxwnf6.DashboardSummary => 'DashboardSummary',
       _i6km2cbp.ReconStatus => 'ReconStatus',
       _isfnx2wj.ReconTransaction => 'ReconTransaction',
+      _isanmivj.StatusCount => 'StatusCount',
       _ => null,
     };
   }
@@ -155,6 +176,8 @@ class Protocol extends _isc.SerializationManager
         return 'ReconStatus';
       case _isfnx2wj.ReconTransaction():
         return 'ReconTransaction';
+      case _isanmivj.StatusCount():
+        return 'StatusCount';
     }
     return null;
   }
@@ -176,6 +199,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'ReconTransaction') {
       return deserialize<_isfnx2wj.ReconTransaction>(data['data']);
+    }
+    if (dataClassName == 'StatusCount') {
+      return deserialize<_isanmivj.StatusCount>(data['data']);
     }
     return super.deserializeByClassName(data);
   }
