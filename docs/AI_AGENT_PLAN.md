@@ -1,7 +1,9 @@
 # tx-recon AI Agent and Operator Workspace Plan
 
-Status: active plan. First read-only slice implemented in `src/agent/`; see
-"Current slice" at the end for what exists in the repo today.
+Status: active plan. L0 investigator, feature-flagged L1 proposals, L2 safe
+action requests, read-only prioritizer, shadow ER proposals, the Iceberg
+snapshot exporter and the console review-priority tab are implemented; see
+"Implemented slices" at the end for what exists in the repo today.
 
 ## 1. Product decision
 
@@ -41,27 +43,36 @@ money state.
 | Read published snapshot, pinned by `snapshot_id` | Yes | Time travel supported by Iceberg later |
 | Explain a verdict, cite rows and tool outputs | Yes | Every finding needs a resolving `evidence_ref` |
 | Rank or route queue items, open a case | Yes | Side table only, never the ledger |
-| Draft a correction packet for maker-checker | Later (L1) | Human maker adopts, separate human checker approves |
+| Draft a correction packet for maker-checker | Yes, flag-gated (L1) | Human maker adopts, separate human checker approves; routing actions only |
+| Queue a safe action request | Yes, flag-gated (L2) | Allow-listed non-money actions only; append-only queue |
 | Execute a correction or change status | Never | Separate DB role has no privilege on `webhooks` |
 | Compute fee, GST, net, rounding | Never | Always `FeeEngine`; model quotes tool output |
 | Arbitrary code, shell, browser, internet egress | Never | Tool channel is allow-listed and schema-validated |
 
 Autonomy levels:
 
-- **L0 Investigator (current slice):** read-only workspace and CLI explanation
+- **L0 Investigator (implemented):** read-only workspace and CLI explanation
   for a transaction. No writes beyond optional local logs.
-- **L1 Drafter (next):** drafts maker-checker packets into `agent_proposals`.
-  A named human maker adopts and a different named checker approves; journal
-  entry records `assisted_by = agent_run_id`.
-- **L2 Safe actions (later):** open a ticket, request a missing bank file,
-  re-enqueue an idempotent validation run. No money mutation.
+- **L1 Drafter (implemented, `TX_AGENT_L1_ENABLED=1`):** drafts routing
+  proposals into `agent_proposals`. A named human maker adopts and a different
+  named checker approves against the active snapshot; approval is recorded in
+  the agent store only, and journal entries can carry optional
+  `agent_run_id` / `snapshot_id` lineage. Proposals never write a published
+  status or `MATCHED`.
+- **L2 Safe actions (implemented, `TX_AGENT_L2_ENABLED=1`):** queues
+  allow-listed requests to open a ticket, request a missing bank file or
+  enqueue an idempotent validation run. Append-only, idempotency-keyed, and no
+  money or reconciliation-status mutation.
 
 ## 3. UI/UX: the operator workspace
 
 A separate web UI (`src/agent/workspace/`) served by the read-only Python
 workspace server (`python -m src.agent workspace`). It shares the Python tool
-layer directly, needs no build step or external service, and can later be
-embedded in or mirrored by the Flutter console through the same JSON API.
+layer directly and needs no build step or external service. The Flutter
+console now has its own read-only "Review priority" tab backed by a Serverpod
+endpoint and a Dart port of the deterministic priority policy over the console
+seed rows (`deterministic-priority-v1-console`); it does not call this
+loopback-only server and does not change status or money values.
 
 The design language is a dark "case desk", close to the existing console's ink
 surface and mint accent but laid out as a working queue rather than a dashboard.
@@ -138,9 +149,20 @@ src/agent/
   tools.py         deterministic tool layer over a snapshot + FeeEngine
   investigator.py  deterministic composer (agent baseline)
   verifier.py      numeric grounding, citation and policy checks
+  llm.py           optional OpenAI-compatible composer with deterministic fallback
+  safety.py        PAN-like masking and untrusted prose sanitisation
+  evals.py         golden + red-team eval gates
+  store.py         append-only SQLite runs, dossiers, proposals, feedback, safe actions
+  proposals.py     L1 routing proposals, flag and transition allow-list
+  safe_actions.py  L2 allow-listed action validation and idempotency
+  prioritize.py    deterministic review priority queue
+  shadow_er.py     native Fellegi-Sunter shadow link proposals
+  iceberg_snapshot.py  read-only Iceberg snapshot reader/exporter
   workspace.py     stdlib read-only HTTP server + JSON API + static files
   workspace/       index.html, styles.css, app.js
-  __main__.py      CLI: explain | workspace
+  __main__.py      CLI: explain | workspace | record | runs | eval | prioritize |
+                   shadow | propose | proposals | adopt | approve | reject |
+                   feedback | act | safe-actions | iceberg-export
 ```
 
 ### 4.1 Tool layer
@@ -203,10 +225,11 @@ currency on either leg, and absent bank evidence in the snapshot. Confidence is
 `medium` when evidence is missing or a fee fallback fired; `low` when the
 recomputation conflicts with the published status.
 
-This composer is intentionally replaceable. An LLM composer (provider-agnostic
-adapter, temperature 0, structured JSON output, max 6 tool calls) will plug
-into the same `ReconTools` and `verify_dossier` gate; its output is not
-trusted until the verifier passes.
+This composer is intentionally replaceable. The optional LLM synthesizer
+(`--llm`) plugs into the same `ReconTools` and `verify_dossier` gate with
+temperature 0, structured JSON output, masked payload and deterministic
+fallback; its output is not trusted until the verifier passes. The multi-turn
+LLM planner loop is not implemented.
 
 ## 5. Verifier
 
@@ -238,40 +261,57 @@ Served by `src/agent/workspace.py` on `127.0.0.1` by default:
 | GET | `/api/summary` | snapshot meta, status counts, open exception count |
 | GET | `/api/cases?status=...` | case summaries, filter by status or `ALL` |
 | GET | `/api/cases/{txn_id}` | full case, folded settlement, fee quote, evidence, dossier, verification, tool trace |
+| GET | `/api/priority?status=...&limit=...` | deterministic priority queue for open or filtered cases |
+| GET | `/api/shadow?threshold_bps=...&limit=...` | read-only Fellegi-Sunter shadow link proposals |
 
-Unknown ids return `404` JSON; unknown filters return `400`; other methods
-return `405`. The server binds loopback only and has no write endpoint. Later
-L1 endpoints (`POST /api/proposals`, maker adopt, checker approve) will live
-behind the maker-checker service, not in this read-only server.
+Unknown ids return `404` JSON; unknown filters or bad query values return
+`400`; other methods return `405` and request bodies are drained before
+closing so Windows clients do not race a connection reset. The server binds
+loopback only and has no write endpoint. L1 maker-checker mutations
+(`propose`, `adopt`, `approve`, `reject`) and L2 safe-action requests run
+through the feature-flagged CLI over the local SQLite agent store, not this
+read-only HTTP server.
 
-## 7. Agent data model for later persistence (L1)
+## 7. Agent data model (implemented SQLite store)
 
-When the agent runs move from on-demand to stored runs, append-only Iceberg
-tables in a separate agent schema hold:
+`src/agent/store.py` keeps agent state in a separate SQLite database, never in
+the reconciliation tables:
 
-- `agent_runs`: `run_id, started_at, snapshot_id, batch_date, kind, model_id,
-  prompt_version, tool_trace, output_hash, verifier_result, tokens, latency`.
-- `agent_dossiers`: `run_id, snapshot_id, txn_id, status_at_snapshot,
-  root_cause, summary, evidence_refs, unresolved_questions, confidence, stale`.
-- `agent_proposals`: `proposal_id, run_id, snapshot_id, tx_id,
-  settlement_row_id, proposed_transition, reason, evidence_refs,
-  created_by='agent', state, human_maker, human_checker, decided_at`.
-- `agent_feedback`: `run_id, user_id, verdict, edited_fields, reason`.
+- `agent_runs`: run id, snapshot id, batch date, kind, composer, model id,
+  prompt version, tool trace, output hash, verifier result, tokens, latency and
+  case count. Append-only via UPDATE/DELETE triggers.
+- `agent_dossiers`: run id, snapshot id, transaction id, status, confidence,
+  composer, dossier JSON, verification result. Append-only.
+- `agent_proposals`: proposal id, run id, snapshot id, tx id, settlement row
+  id, proposed routing transition, reason, evidence refs, `created_by='agent'`,
+  state (`DRAFTED`/`ADOPTED`/`APPROVED`/`REJECTED`/`STALE`), confidence,
+  composer, timestamps and named human maker/checker. Payload fields are
+  immutable; deletes are blocked; state transitions are guarded by triggers;
+  named humans are required for adoption/approval/rejection and maker must
+  differ from checker. Stale snapshots move open proposals to `STALE`.
+- `agent_feedback`: append-only operator feedback records keyed to a run.
+- `agent_safe_actions`: append-only queue of allow-listed actions with unique
+  idempotency key, `QUEUED` state, named requester and validated JSON payload.
 
-`corrections.journal_correction` gains optional `agent_run_id` and
-`snapshot_id`. A proposal is applied only after a named human maker adopts it
-and a different named checker approves it, bound to
-`(tx_id, settlement_row_id, snapshot_id)`. The agent never writes `approved_by`.
+`corrections.journal_correction` accepts optional `agent_run_id` and
+`snapshot_id` lineage. A proposal is only a routing packet; approval records
+human maker/checker in the agent store and never writes `approved_by` or a
+published status. Append-only Iceberg tables and a separate DB role remain the
+production target when the agent moves off local SQLite.
 
-## 8. LLM integration (next after current slice)
+## 8. LLM integration (synthesizer implemented; planner absent)
 
-- **Model adapter:** provider-agnostic interface; OpenAI-compatible HTTP
-  implementation via existing `httpx`; local-model option kept open.
-- **Planner:** sees tool schemas and masked case context, returns one tool call
-  at a time, max 6 calls / 15 s / 2 model turns. Exceed or error falls back to
-  the deterministic composer, never to an empty answer.
-- **Synthesizer:** emits `AgentDossier` JSON only; schema validated before the
-  verifier.
+- **Model adapter (implemented):** OpenAI-compatible HTTP implementation via
+  existing `httpx` configured by `TX_AGENT_LLM_BASE_URL`, `TX_AGENT_LLM_MODEL`,
+  `TX_AGENT_LLM_API_KEY` and `TX_AGENT_LLM_TIMEOUT_SECONDS`; local-model option
+  kept open. Live evaluation requires provider credentials.
+- **Planner (not implemented):** intended to see tool schemas and masked case
+  context, return one tool call at a time, max 6 calls / 15 s / 2 model turns,
+  and fall back to the deterministic composer on error or exceedance.
+- **Synthesizer (implemented):** emits `AgentDossier` JSON only; schema
+  validated before the verifier, max two model turns, masked payload, any
+  schema/identity/transport/verifier failure falls back to the deterministic
+  dossier with the fallback recorded in `tool_trace`.
 - **Prompt-injection boundary:** merchant names, narrations, CSV cells,
   filenames and journal free text are `UNTRUSTED_DATA` blocks. They cannot
   produce tool calls; tool calls only come from the structured planner channel
@@ -299,7 +339,8 @@ Hard gates:
   lands).
 - 100% "insufficient evidence" answers when a required leg is absent.
 
-Quality targets once LLM composer exists:
+Quality targets for the live LLM composer (not yet measured without provider
+credentials; offline eval gates cover deterministic and fallback paths):
 - root-cause accuracy >= 95% on the golden set,
 - evidence precision 100%, key-row recall >= 90%,
 - draft proposal acceptance >= 70% in an L1 pilot,
@@ -346,15 +387,18 @@ agent reads, explains, investigates, drafts and routes only.
 1. **Current slice (done):** plan doc, deterministic tool layer, snapshot
    loaders, verifier, dossier composer, read-only workspace UI + API, CLI,
    tests.
-2. **Phase 2 (done except Iceberg reader):** append-only SQLite run/dossier
-   store, LLM synthesizer composer behind `--llm` with deterministic fallback,
-   golden + red-team eval harness (`make agent-eval`). The Iceberg snapshot
-   reader is deferred until live Spark/Iceberg is available in the test
-   environment.
-3. **L1:** proposal drafting and maker-checker workflow with stale-snapshot
-   invalidation and named humans; feature-flagged.
-4. **Later:** review prioritizer integration, Splink shadow proposals, console
-   integration, L2 safe actions.
+2. **Phase 2 (done):** append-only SQLite run/dossier store, LLM synthesizer
+   composer behind `--llm` with deterministic fallback, golden + red-team eval
+   harness (`make agent-eval`), and the read-only Iceberg snapshot reader /
+   fixture exporter (`iceberg-export`). Live Spark/Iceberg verification still
+   needs a local Nessie/Trino stack.
+3. **L1 (done):** proposal drafting and maker-checker workflow with
+   stale-snapshot invalidation and named humans; feature-flagged via
+   `TX_AGENT_L1_ENABLED`.
+4. **Roadmap follow-ons (done):** deterministic review prioritizer, native
+   Fellegi-Sunter shadow proposals (Splink is not installed; a self-contained
+   implementation is used instead), read-only console review-priority tab, and
+   flag-gated L2 safe-action requests via `TX_AGENT_L2_ENABLED`.
 
 ## 13. Implemented slices
 
@@ -386,6 +430,41 @@ agent reads, explains, investigates, drafts and routes only.
     (`python -m src.agent eval`, add `--llm` for the model composer). The
     LLM planner loop and live quality targets remain gated on operator pilot
     data; the Iceberg reader stays deferred.
+- Roadmap slices:
+  - `src/agent/prioritize.py`: deterministic `P1`-`P4` queue policy
+    `deterministic-priority-v1` over status weight, variance beyond tolerance
+    and dossier confidence. CLI `python -m src.agent prioritize --data ...`;
+    workspace `GET /api/priority`. The Flutter console adds a read-only
+    "Review priority" tab and Serverpod `agent.priority(limit:)` endpoint using
+    the Dart port `deterministic-priority-v1-console` over console seed rows.
+  - `src/agent/shadow_er.py`: read-only Fellegi-Sunter shadow link proposals
+    (`REVIEW_SHADOW_LINK`, default 7000 bps, no writes to reconciliation
+    tables). CLI `python -m src.agent shadow --db ...` stores a `shadow-er` run
+    and proposals; workspace `GET /api/shadow`. Uses a self-contained model
+    because `splink` is not installed.
+  - `src/agent/proposals.py` + `src/agent/store.py`: feature-flagged L1
+    `propose`, `proposals`, `adopt`, `approve`, `reject`, `feedback` commands.
+    Proposals bind `(tx_id, settlement_row_id, snapshot_id)`, allow routing
+    actions only, reject `MATCHED`, invalidate stale snapshots and require
+    distinct named human maker and checker.
+  - `src/agent/safe_actions.py` + store: feature-flagged L2 `act` and
+    `safe-actions` commands for `OPEN_TICKET`, `REQUEST_MISSING_BANK_FILE` and
+    `ENQUEUE_IDEMPOTENT_VALIDATION`; payloads reject money/status fields,
+    requests are idempotent and append-only.
+  - `src/agent/iceberg_snapshot.py`: read-only Spark-table snapshot reader and
+    YAML exporter. CLI `python -m src.agent iceberg-export --out <path>`.
+    Tested through a fake Spark/DataFrame abstraction; live Iceberg/Nessie/Trino
+    integration tests still need a running local stack.
+  - `src/processing/corrections.py`: optional `agent_run_id` and `snapshot_id`
+    lineage on journal entries.
+  - Console: `console/tx_recon_console/` Serverpod `AgentEndpoint.priority`
+    plus Flutter `PriorityScreen`; read-only ordering, no write controls.
+  - Limitations: live LLM eval needs configured provider credentials; LLM
+    planner loop is absent; Splink package is not used; production Iceberg
+    agent tables/DB role are not yet provisioned; console policy is a separate
+    simplified port without raw settlement-fold or currency-conflict signals.
 - Tests under `tests/agent/` cover loaders, fold logic, fee parity use,
   dossier cases, verifier rejection paths, API responses, static assets,
-  store append-only behaviour, safety masking, LLM fallback paths and evals.
+  store append-only behaviour, proposals/maker-checker, safe actions, priority,
+  shadow ER, Iceberg fixture export, safety masking, LLM fallback paths and
+  evals.
