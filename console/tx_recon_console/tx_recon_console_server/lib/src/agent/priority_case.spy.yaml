@@ -1,0 +1,17 @@
+### One open case in the deterministic review queue. Advisory ordering only;
+### it carries no write authority.
+class: PriorityCase
+fields:
+  txnId: String
+  status: ReconStatus
+  score: int
+  ### P1 (highest) through P4.
+  band: String
+  ### Heuristic confidence from the console row fields: high, medium or low.
+  confidence: String?
+  variancePaise: int?
+  amountPaise: int?
+  merchantId: String?
+  instrumentType: String?
+  currency: String?
+  reasons: List<String>
