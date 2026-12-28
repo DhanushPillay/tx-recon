@@ -159,7 +159,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _ascii_safe(text: str) -> str:
     """Keep CLI output printable on Windows consoles using legacy code pages."""
-    return text.replace("₹", "Rs ").replace("·", "-")
+    cleaned = (
+        text.replace("₹", "Rs ")
+        .replace("·", "-")
+        .replace("\u2011", "-")
+        .replace("\u2013", "-")
+        .replace("\u2014", "-")
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+    )
+    return cleaned.encode("ascii", "ignore").decode("ascii")
 
 
 def _print_dossier(investigation) -> None:
