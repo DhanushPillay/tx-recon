@@ -188,3 +188,34 @@ GROUP BY reconciliation_status;
 ### Via Metabase
 
 Open `http://localhost:3001` and connect to Trino (host: `trino`, port: `8080`, catalog: `nessie`, schema: `db`).
+
+<!-- expansion-2026-docs -->
+## Triage flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Oncall triage flow
+  accDescr: DLQ and quarantine first, MERGE drift second, replay only with a reason
+flowchart TB
+    ALERT["Alert or drift<br/>match rate falling"] --> DLQ{"Webhooks in DLQ?"}
+    DLQ -->|yes| REPLAY["Replay DLQ<br/>maker-checker, journaled"]
+    DLQ -->|no| QUAR{"Settlements quarantined?"}
+    QUAR -->|yes| FIX["Fix file, rerun<br/>branch dropped, main untouched"]
+    QUAR -->|no| MERGE{"MERGE errors or<br/>batch drift?"}
+    MERGE -->|yes| P1["Page: batch drift is P1<br/>check provider lag and SLA"]
+    MERGE -->|no| INJ["Reproduce with<br/>failure injection scenarios"]
+```
+
+### First five minutes of any incident
+
+1. Check the DLQ and quarantine counts before logs. Both are designed to
+   fail loudly and locally; a rising count there is the incident.
+2. If match rate moved, check batch drift next: provider lag and the late
+   SLA explain most sudden `MISSING_WEBHOOK` and `LATE_UNRESOLVED` spikes.
+3. Replay deliberately. DLQ replay and purge need a reason and a second
+   named human; the purge is journaled to `data/corrections.jsonl`.
+4. Reproduce with failure injection (duplicate webhook, duplicate
+   settlement, late correction, fee mismatch, missing webhook) before
+   changing code.
+5. Maintenance order is fixed: expire snapshots, orphan cleanup at 3 days,
+   binpack, then manifests with `retain_last` 7.
