@@ -12,6 +12,9 @@ def journal_correction(
     reason: str,
     approved_by: str,
     details: dict | None = None,
+    *,
+    agent_run_id: str | None = None,
+    snapshot_id: str | None = None,
 ) -> str:
     if not (reason or "").strip():
         raise ValueError("correction requires a reason (ticket/cause)")
@@ -24,6 +27,10 @@ def journal_correction(
         "approved_by": approved_by.strip(),
         "details": details or {},
     }
+    if agent_run_id is not None:
+        entry["agent_run_id"] = agent_run_id
+    if snapshot_id is not None:
+        entry["snapshot_id"] = snapshot_id
     path = os.path.join(data_dir, "corrections.jsonl")
     try:
         with open(path, "a", encoding="utf-8") as fh:
