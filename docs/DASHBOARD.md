@@ -89,3 +89,33 @@ Worklist of the 20 highest-value non-MATCHED rows
 
 The 20 most recent DLQ rows
 ([dlq_recent.sql](../sql/questions/dlq_recent.sql)); empty on a clean run.
+
+<!-- expansion-2026-docs -->
+## Query path
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Dashboard data path
+  accDescr: Metabase reads the BI mart through Trino over the curated reconciliation table
+flowchart LR
+    ICE["nessie.db.webhooks<br/>+ BI mart"] --> TRI["Trino<br/>host port 8082"]
+    TRI --> MET["Metabase<br/>dashboard tour"]
+    MET --> KPI["KPI strip<br/>6 cards"]
+    MET --> MIX["Exception mix<br/>90-day match rate"]
+    MET --> RISK["Merchant risk<br/>instrument quality"]
+    MET --> DLQ["Recent DLQ<br/>latest 20 rows"]
+```
+
+### Reading the tour like an operator
+
+- Start at the KPI strip: the 12M-run anchors are 11,115,704 matched,
+  887,543 fee mismatches, and 631,980 late orphans.
+- The rolling 90-day match rate shows drift; a sudden step down usually
+  means a rate-card or provider-batch change, not a matcher bug.
+- Exception mix by status tells you which door to knock on: fee mismatch is
+  a pricing conversation, missing bank statement is an evidence conversation.
+- Top merchants by at-risk value and match rate by instrument narrow the
+  blast radius before anyone opens raw rows.
+- Monthly volume separates growth from breakage, and the top-exceptions
+  table (20 rows) is the hand-off list for the review queue.
+- Inside Docker, Trino is `trino:8080`; from the host it is port 8082.
