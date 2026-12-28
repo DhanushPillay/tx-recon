@@ -19,11 +19,15 @@ import 'package:tx_recon_console_server/src/generated/recon/recon_transaction.da
     as _iiwrq4na;
 import 'package:tx_recon_console_server/src/generated/recon/status_count.dart'
     as _ix8vq4a3;
+import 'agent/priority_case.dart' as _iijr2287;
+import 'agent/priority_queue.dart' as _idu978tm;
 import 'recon/approval_log.dart' as _iokb52c7;
 import 'recon/dashboard_summary.dart' as _ibzxwnf6;
 import 'recon/recon_status.dart' as _i6km2cbp;
 import 'recon/recon_transaction.dart' as _isfnx2wj;
 import 'recon/status_count.dart' as _isanmivj;
+export 'agent/priority_case.dart';
+export 'agent/priority_queue.dart';
 export 'recon/approval_log.dart';
 export 'recon/dashboard_summary.dart';
 export 'recon/recon_status.dart';
@@ -43,22 +47,30 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_iijr2287.PriorityCase>,
+          _is.getType<_idu978tm.PriorityQueue>,
           _is.getType<_iokb52c7.ApprovalLog>,
           _is.getType<_ibzxwnf6.DashboardSummary>,
           _is.getType<_i6km2cbp.ReconStatus>,
           _is.getType<_isfnx2wj.ReconTransaction>,
           _is.getType<_isanmivj.StatusCount>,
+          _is.getType<_iijr2287.PriorityCase?>,
+          _is.getType<_idu978tm.PriorityQueue?>,
           _is.getType<_iokb52c7.ApprovalLog?>,
           _is.getType<_ibzxwnf6.DashboardSummary?>,
           _is.getType<_i6km2cbp.ReconStatus?>,
           _is.getType<_isfnx2wj.ReconTransaction?>,
           _is.getType<_isanmivj.StatusCount?>,
+          _is.getType<List<String>>,
+          _is.getType<List<_iijr2287.PriorityCase>>,
           _is.getType<List<_ialqk37i.ApprovalLog>>,
           _is.getType<List<_ix8vq4a3.StatusCount>>,
           _is.getType<List<_iiwrq4na.ReconTransaction>>,
         ],
         modules: const [_isp.Protocol.new],
         classNames: const [
+          'PriorityCase',
+          'PriorityQueue',
           'ApprovalLog',
           'DashboardSummary',
           'ReconStatus',
@@ -258,6 +270,12 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _iijr2287.PriorityCase) {
+      return _iijr2287.PriorityCase.fromJson(data) as T;
+    }
+    if (t == _idu978tm.PriorityQueue) {
+      return _idu978tm.PriorityQueue.fromJson(data) as T;
+    }
     if (t == _iokb52c7.ApprovalLog) {
       return _iokb52c7.ApprovalLog.fromJson(data) as T;
     }
@@ -272,6 +290,13 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _isanmivj.StatusCount) {
       return _isanmivj.StatusCount.fromJson(data) as T;
+    }
+    if (t == _is.getType<_iijr2287.PriorityCase?>()) {
+      return (data != null ? _iijr2287.PriorityCase.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_idu978tm.PriorityQueue?>()) {
+      return (data != null ? _idu978tm.PriorityQueue.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_iokb52c7.ApprovalLog?>()) {
       return (data != null ? _iokb52c7.ApprovalLog.fromJson(data) : null) as T;
@@ -289,6 +314,15 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_isanmivj.StatusCount?>()) {
       return (data != null ? _isanmivj.StatusCount.fromJson(data) : null) as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == List<_iijr2287.PriorityCase>) {
+      return (data as List)
+              .map((e) => deserialize<_iijr2287.PriorityCase>(e))
+              .toList()
+          as T;
     }
     if (t == List<_ialqk37i.ApprovalLog>) {
       return (data as List)
@@ -323,6 +357,8 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _iijr2287.PriorityCase => 'PriorityCase',
+      _idu978tm.PriorityQueue => 'PriorityQueue',
       _iokb52c7.ApprovalLog => 'ApprovalLog',
       _ibzxwnf6.DashboardSummary => 'DashboardSummary',
       _i6km2cbp.ReconStatus => 'ReconStatus',
@@ -345,6 +381,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _iijr2287.PriorityCase():
+        return 'PriorityCase';
+      case _idu978tm.PriorityQueue():
+        return 'PriorityQueue';
       case _iokb52c7.ApprovalLog():
         return 'ApprovalLog';
       case _ibzxwnf6.DashboardSummary():
@@ -368,6 +408,12 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'PriorityCase') {
+      return deserialize<_iijr2287.PriorityCase>(data['data']);
+    }
+    if (dataClassName == 'PriorityQueue') {
+      return deserialize<_idu978tm.PriorityQueue>(data['data']);
     }
     if (dataClassName == 'ApprovalLog') {
       return deserialize<_iokb52c7.ApprovalLog>(data['data']);
