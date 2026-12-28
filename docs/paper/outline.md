@@ -293,9 +293,9 @@ from seed + profile + commit.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Paper research flow
   accDescr: Fault sensitivity first, matcher baselines second, scaling third
-flowchart TB
     BASE["Clean synthetic base<br/>truth before mutation"] --> RQ1["RQ1 Fault sensitivity<br/>F1-F12, four profiles"]
     RQ1 --> RQ2["RQ2 Matcher baselines<br/>B0 exact to B3 logistic"]
     RQ2 --> KILL{"Kill gate on<br/>dev seed 4?"}
