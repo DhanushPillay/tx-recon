@@ -13,7 +13,7 @@ paise, with the fee math checked to the paisa.
 | Piece | Runtime | Purpose |
 | :--- | :--- | :--- |
 | Lakehouse pipeline | Docker Compose: Spark, Iceberg, Nessie, Trino, Redpanda, MinIO | Three-leg ingestion, validation, reconciliation MERGE, gated WAP publish, BI mart (`nessie.db.fact_reconciliation`) |
-| Console server | Serverpod Cloud (Dart) | Dashboard, exception queue, maker-checker approvals, demo reconciliation endpoint |
+| Console server | Serverpod Cloud (Dart) | Dashboard, exception queue, read-only review priority, maker-checker approvals, demo reconciliation endpoint |
 | Console web app | Flutter web, served by the Serverpod server | The screens judges use |
 
 The console does not re-run the lakehouse. It displays a synthetic pipeline
@@ -78,7 +78,10 @@ mirrors this — it writes the audit row, never silently changes a status.
    excluded), matched and exception counts, residual paise still unexplained.
 2. **Exceptions** — filter by status, open a transaction, read the fee
    breakdown, approve with a reason for the audit log.
-3. **Demo recon** — paste a settlement CSV (columns `transaction_id`,
+3. **Review priority** — advisory `P1`-`P4` ordering of open console rows by
+   deterministic status, variance and confidence points. Read-only: no status
+   or money value changes.
+4. **Demo recon** — paste a settlement CSV (columns `transaction_id`,
    `settled_amount_paise`, `currency` required; paise integers or decimal
    rupees), or press *Load sample*. The sample contains one clean match and
    one unknown transaction, which lands as `EXCEPTION_MISSING_WEBHOOK`.
