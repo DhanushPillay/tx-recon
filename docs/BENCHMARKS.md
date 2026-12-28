@@ -231,9 +231,9 @@ Per-suite files (`results_accuracy.json`, `results_pandera_real.json`, `results_
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Benchmark evidence ladder
   accDescr: Hand-labelled cases prove correctness while throughput suites prove scale
-flowchart TB
     HAND["41 hand-labelled cases<br/>pass or fail, no accuracy claim"] --> GATE["Sample-mix gate<br/>94.63 percent is loader arithmetic"]
     GATE --> PIPE["12.6M pipeline run<br/>87.97 percent end-to-end"]
     PIPE --> JOIN["92.60 percent joined<br/>different denominator"]
