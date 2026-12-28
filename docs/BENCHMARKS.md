@@ -225,3 +225,32 @@ Per-suite files (`results_accuracy.json`, `results_pandera_real.json`, `results_
 ## Hardware
 
 `tests/performance/hardware.py` reports `platform, cpu_count, ram_gb, python_version, fingerprint`. Include it when citing numbers.
+
+<!-- expansion-2026-docs -->
+## Evidence ladder
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Benchmark evidence ladder
+  accDescr: Hand-labelled cases prove correctness while throughput suites prove scale
+flowchart TB
+    HAND["41 hand-labelled cases<br/>pass or fail, no accuracy claim"] --> GATE["Sample-mix gate<br/>94.63 percent is loader arithmetic"]
+    GATE --> PIPE["12.6M pipeline run<br/>87.97 percent end-to-end"]
+    PIPE --> JOIN["92.60 percent joined<br/>different denominator"]
+    THR["Throughput suites<br/>Kafka, validation, MERGE"] --> REG["Regression gate<br/>hardware fingerprint"]
+    REG --> PROOF["Scale proof<br/>real thiru data only"]
+```
+
+### Which number to quote, and when
+
+- Quote the 41 hand-labelled cases for correctness. They pass or fail; they
+  are not an accuracy percentage.
+- Quote 94.63% (8813/500/492 on 9805) only as the sample-mix check. It is
+  loader-plan arithmetic, gated at 85% to catch fee miscalibration.
+- Quote 87.97% (11,115,704 of 12,635,227) for the full 12.6M pipeline run,
+  and 92.60% when the joined denominator is the subject. Never mix the two.
+- Throughput anchors: validation polars 7.07M rows/s, Kafka 224,237 msgs/s,
+  Iceberg MERGE 12M at 50% in 34.32s, streaming 12,832 rows/s.
+- Regression thresholds: throughput drops over 15%, p95/p99 rises over 20%,
+  Iceberg rows/s drops over 15%, or sample mix under 85% fail the gate.
+  Baselines carry a hardware fingerprint so a new machine warns first.
