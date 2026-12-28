@@ -36,3 +36,31 @@ Provenance risk accepted for local use is recorded in `SECURITY.md`;
 redistribution is a different act. Aggregates (counts, sums, rates) are
 facts we computed — safe to publish. Row-level gateway amounts/dates/
 merchants trace to the unlicensed upstream — keep them local.
+
+<!-- expansion-2026-docs -->
+## Pack assembly flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Zenodo pack assembly
+  accDescr: Original artifacts in, unlicensed rows out
+flowchart LR
+    FIG["make figures<br/>docs/fig regenerated"] --> ZIP["Zip include list<br/>code, docs, aggregates"]
+    ZIP --> UP["Zenodo upload<br/>CC-BY-4.0, .zenodo.json"]
+    UP --> DOI["Publish DOI<br/>copy back into README"]
+    ROWS["Row-level CSVs<br/>unlicensed upstream"] -.->|excluded| ZIP
+```
+
+### Pre-upload checklist
+
+- Regenerate figures and confirm `docs/fig/` is clean before zipping.
+- Confirm the zip contains no `data/samples/`, no full CSVs, no quarantine
+  or DLQ dumps. Aggregates only: the metrics file carries counts
+  (8813/500/492 on 9805), never rows.
+- Metadata comes from `.zenodo.json`; license is CC-BY-4.0; keywords are
+  reconciliation, apache-iceberg, trino.
+- Description must carry both denominators honestly: 89.88% mix on the
+  9805-row sample, 87.97% pipeline end-to-end on the 12.6M local run.
+- After publishing, copy the DOI into `README.md`. The concept DOI
+  `10.5281/zenodo.25084937` resolves to the latest version; the version
+  DOI `10.5281/zenodo.25084938` is the one archived today.
