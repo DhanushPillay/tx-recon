@@ -194,9 +194,9 @@ Open `http://localhost:3001` and connect to Trino (host: `trino`, port: `8080`, 
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Oncall triage flow
   accDescr: DLQ and quarantine first, MERGE drift second, replay only with a reason
-flowchart TB
     ALERT["Alert or drift<br/>match rate falling"] --> DLQ{"Webhooks in DLQ?"}
     DLQ -->|yes| REPLAY["Replay DLQ<br/>maker-checker, journaled"]
     DLQ -->|no| QUAR{"Settlements quarantined?"}
