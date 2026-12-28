@@ -297,9 +297,9 @@ Nothing below is confirmed on a primary page at the access date
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Venue selection flow
   accDescr: Free archival routes first, workshops where the benchmark story fits
-flowchart TB
     Q{"Archival or<br/>non-archival?"}
     Q -->|archival| ARX["arXiv cs.DB<br/>free, endorsement needed"]
     Q -->|workshop| WS{"Benchmark<br/>or systems fit?"}
