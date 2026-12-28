@@ -61,3 +61,34 @@ Speed means nothing if the matches are wrong, so correctness is tested first:
 With Docker running: `docker compose up -d` starts the supporting services,
 `make accuracy` runs the 10-second real-data correctness gate (match_rate >= 85% on the 10k sample), and
 `python -m src.pipeline --date 2026-09-04` runs the real PG file path (fail-closed, never synthesized).
+
+<!-- expansion-2026-docs -->
+## The seven steps, as a picture
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Plain English pipeline
+  accDescr: Listen, receive, check, branch, recompute, match three ways, repeat safely
+flowchart LR
+    L["1 Listen<br/>payment notifications"] --> R["2 Receive<br/>bank file, provider-tagged"]
+    R --> C["3 Check the file<br/>no card numbers, fingerprint"]
+    C --> B["4 Branch<br/>merge only if checks pass"]
+    B --> F["5 Recompute fees<br/>whole paise, rate card"]
+    F --> M["6 Match three ways<br/>app, settlement, bank"]
+    M --> S["7 Repeat safely<br/>reruns never double-count"]
+```
+
+### The one-minute version for a non-technical reader
+
+Imagine two receipts for every card payment: the payment app's instant
+receipt, and the bank's next-day statement. tx-recon collects both, checks
+the bank file for leaked card numbers before trusting it, recomputes what
+the fee should have been in whole paise, and then compares all three
+records. Tiny rounding differences are accepted; real disagreements and
+missing records are listed as exceptions for a human.
+
+The system proves itself on a 10k real sample (94.6% match, orphans
+visible) and at scale on 12.6M rows in about five minutes on an ordinary
+desktop. Its limits are stated plainly below: it is a single-node
+demonstration, fees are INR by design, and the cloud deployment pieces are
+skeletons rather than production infrastructure.
