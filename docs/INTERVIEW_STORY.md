@@ -40,9 +40,9 @@ python -m src.pipeline --date 2026-09-04               # real PG file (fail-clos
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Ninety-second pitch flow
   accDescr: Grain, fees, match, third leg, proof, in speaking order
-flowchart LR
     G["1 Grain<br/>bucket 16, provider batches"] --> F["2 Fees<br/>integer paise, one FeeEngine"]
     F --> M["3 Match<br/>one idempotent MERGE, WAP gate"]
     M --> T["4 Third leg<br/>MT940 bank evidence"]
