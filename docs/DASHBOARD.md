@@ -95,9 +95,9 @@ The 20 most recent DLQ rows
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Dashboard data path
   accDescr: Metabase reads the BI mart through Trino over the curated reconciliation table
-flowchart LR
     ICE["nessie.db.webhooks<br/>+ BI mart"] --> TRI["Trino<br/>host port 8082"]
     TRI --> MET["Metabase<br/>dashboard tour"]
     MET --> KPI["KPI strip<br/>6 cards"]
