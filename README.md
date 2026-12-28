@@ -149,9 +149,9 @@ never redistributed (see `SECURITY.md`); only aggregate counts are published.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: tx-recon end to end
   accDescr: Three legs stream into one Iceberg table behind a publish gate, then serve the dashboard, console, and agent workspace
-flowchart TB
     WH["Gateway webhooks<br/>Redpanda stream"] --> WAP["WAP branch + validation<br/>PAN guard, file registry"]
     ST["Settlement CSVs<br/>provider batches"] --> WAP
     BK["Bank MT940<br/>third leg"] --> WAP
