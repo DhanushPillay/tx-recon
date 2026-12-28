@@ -67,9 +67,9 @@ With Docker running: `docker compose up -d` starts the supporting services,
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Plain English pipeline
   accDescr: Listen, receive, check, branch, recompute, match three ways, repeat safely
-flowchart LR
     L["1 Listen<br/>payment notifications"] --> R["2 Receive<br/>bank file, provider-tagged"]
     R --> C["3 Check the file<br/>no card numbers, fingerprint"]
     C --> B["4 Branch<br/>merge only if checks pass"]
