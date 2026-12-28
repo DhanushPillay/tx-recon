@@ -13,6 +13,8 @@
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:tx_recon_console_client/src/protocol/agent/priority_queue.dart'
+    as _i4wr3xd1;
 import 'package:tx_recon_console_client/src/protocol/recon/approval_log.dart'
     as _iv7am07a;
 import 'package:tx_recon_console_client/src/protocol/recon/dashboard_summary.dart'
@@ -24,6 +26,24 @@ import 'package:tx_recon_console_client/src/protocol/recon/recon_transaction.dar
 import 'package:tx_recon_console_client/src/protocol/recon/status_count.dart'
     as _i7jvmk5x;
 import 'protocol.dart' as _il2as5qe;
+
+/// Read-only advisory views from the agent roadmap. This endpoint never
+/// inserts, updates or deletes reconciliation rows.
+/// {@category Endpoint}
+class EndpointAgent extends _isc.EndpointRef {
+  EndpointAgent(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'agent';
+
+  /// Deterministic review order over non-MATCHED transactions.
+  _ida.Future<_i4wr3xd1.PriorityQueue> priority({required int limit}) =>
+      caller.callServerEndpoint<_i4wr3xd1.PriorityQueue>(
+        'agent',
+        'priority',
+        {'limit': limit},
+      );
+}
 
 /// Maker-checker approvals recorded for the audit trail.
 /// {@category Endpoint}
@@ -165,6 +185,8 @@ class Client extends _isc.ServerpodClientShared {
          httpClientOverride: httpClientOverride,
        );
 
+  late final EndpointAgent agent = EndpointAgent(this);
+
   late final EndpointApproval approval = EndpointApproval(this);
 
   late final EndpointDashboard dashboard = EndpointDashboard(this);
@@ -175,6 +197,7 @@ class Client extends _isc.ServerpodClientShared {
 
   @override
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
+    'agent': agent,
     'approval': approval,
     'dashboard': dashboard,
     'recon': recon,
