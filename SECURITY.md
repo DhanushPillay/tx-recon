@@ -137,3 +137,35 @@ Purge the DLQ deliberately, not reflexively: `--delete` requires `--reason` and
 `replay_dlq.py` also reports a `reversal_stranded` count — rows that arrived
 before refund handling existed, that no replay predicate matches. They cannot
 be replayed or bulk-purged, so they need a human.
+
+<!-- expansion-2026-docs -->
+## Trust-boundary map
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Trust boundaries
+  accDescr: Local bindings and unwired controls leave producer-edge signing and TLS as deployment duties
+flowchart TB
+    EDGE["Producer edge<br/>gateway + signing lives here"] -.->|unwired in repo| KAFKA["Redpanda<br/>plaintext, loopback only"]
+    KAFKA --> ING["Ingest<br/>PAN guard, file registry"]
+    ING --> ICE["Iceberg on MinIO<br/>nessie.db tables"]
+    ICE --> TRI["Trino + Metabase<br/>read paths"]
+    ING -.->|no TLS| NET["Network<br/>127.0.0.1 bindings only"]
+    OPS["Operator<br/>DLQ replay maker-checker"] --> ING
+    SEC["Secrets via *_FILE<br/>REQUIRE_KAFKA_SASL off by default"] -.-> KAFKA
+```
+
+### Before anything leaves localhost
+
+- Terminate TLS at the ingress. Kafka, MinIO, Nessie, and Trino all speak
+  plaintext in this repo, and every service binds to `127.0.0.1`.
+- Put webhook verification at the producer edge. The signing library exists
+  but is not wired into ingest, so `webhooks` must be treated as trusted
+  input until a verifying gateway fronts the topic.
+- Set `REQUIRE_KAFKA_SASL=1` once SASL is available; it is off by default.
+- Keep secrets in `*_FILE` references, never in tracked config.
+- Treat retention as an operator duty: there is no TTL or deletion schedule.
+  DLQ purges need `--reason` and `--approved-by` and are journaled.
+- Keep `strict_slo` on and remember `STRICT_FEE_RATES` defaults to false;
+  the PAN guard and the residual scorer's SQL caveat are covered earlier in
+  this document.
