@@ -6,6 +6,7 @@ import 'package:tx_recon_console/format.dart';
 import 'package:tx_recon_console/screens/dashboard_screen.dart';
 import 'package:tx_recon_console/screens/demo_screen.dart';
 import 'package:tx_recon_console/screens/exceptions_screen.dart';
+import 'package:tx_recon_console/screens/priority_screen.dart';
 import 'package:tx_recon_console/theme.dart';
 import 'package:tx_recon_console/widgets/approve_dialog.dart';
 import 'package:tx_recon_console/widgets/kpi_row.dart';
@@ -329,6 +330,130 @@ void main() {
     await tester.tap(find.text('View all'));
     expect(opened.last, isNull);
     expect(opened.length, 2);
+  });
+
+  testWidgets('priority screen ranks open rows with reasons and score', (
+    tester,
+  ) async {
+    final queue = PriorityQueue(
+      snapshotId: 'console-seed',
+      filter: 'OPEN',
+      count: 2,
+      policy: 'deterministic-priority-v1-console',
+      cases: [
+        PriorityCase(
+          txnId: 'txn-high',
+          status: ReconStatus.EXCEPTION_FEE_MISMATCH,
+          score: 81,
+          band: 'P2',
+          confidence: 'high',
+          variancePaise: 640,
+          amountPaise: 100000,
+          currency: 'INR',
+          reasons: const [
+            'status EXCEPTION_FEE_MISMATCH: +60',
+            'variance 640 paise beyond tolerance: +21',
+          ],
+        ),
+        PriorityCase(
+          txnId: 'txn-low',
+          status: ReconStatus.EXCEPTION_CURRENCY_MISMATCH,
+          score: 73,
+          band: 'P3',
+          confidence: 'medium',
+          variancePaise: 0,
+          amountPaise: 50000,
+          currency: 'INR',
+          reasons: const ['status EXCEPTION_CURRENCY_MISMATCH: +70'],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _wrap(PriorityScreen(load: () async => queue)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review priority'), findsOneWidget);
+    expect(
+      find.text(
+        'Showing 2 open cases · OPEN · deterministic-priority-v1-console · '
+        'snapshot console-seed',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('#1'), findsOneWidget);
+    expect(find.text('#2'), findsOneWidget);
+    expect(find.text('txn-high'), findsOneWidget);
+    expect(find.text('txn-low'), findsOneWidget);
+    expect(find.text('81'), findsOneWidget);
+    expect(find.text('P2'), findsOneWidget);
+    expect(find.text('Fee mismatch'), findsOneWidget);
+    expect(find.text('Amount ₹1,000.00'), findsOneWidget);
+    expect(find.text('Variance ₹6.40'), findsOneWidget);
+    expect(find.text('Confidence high'), findsOneWidget);
+    expect(
+      find.text(
+        'status EXCEPTION_FEE_MISMATCH: +60 · '
+        'variance 640 paise beyond tolerance: +21',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('priority screen empty state explains there is nothing open', (
+    tester,
+  ) async {
+    final queue = PriorityQueue(
+      snapshotId: 'console-seed',
+      filter: 'OPEN',
+      count: 0,
+      policy: 'deterministic-priority-v1-console',
+      cases: const [],
+    );
+    await tester.pumpWidget(
+      _wrap(PriorityScreen(load: () async => queue)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No open cases to prioritize.'), findsOneWidget);
+  });
+
+  testWidgets('priority screen error state retries and recovers', (
+    tester,
+  ) async {
+    var fail = true;
+    var calls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        PriorityScreen(
+          load: () async {
+            calls++;
+            if (fail) throw Exception('offline');
+            return PriorityQueue(
+              snapshotId: 'console-seed',
+              filter: 'OPEN',
+              count: 1,
+              policy: 'deterministic-priority-v1-console',
+              cases: [
+                PriorityCase(
+                  txnId: 'txn-recovered',
+                  status: ReconStatus.EXCEPTION_MISSING_WEBHOOK,
+                  score: 43,
+                  band: 'P3',
+                  reasons: const ['status EXCEPTION_MISSING_WEBHOOK: +40'],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load review priority"), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.text('txn-recovered'), findsOneWidget);
   });
 
   testWidgets('dashboard error state retries and recovers', (tester) async {
