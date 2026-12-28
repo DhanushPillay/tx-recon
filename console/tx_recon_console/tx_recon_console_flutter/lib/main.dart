@@ -6,6 +6,7 @@ import 'client.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/demo_screen.dart';
 import 'screens/exceptions_screen.dart';
+import 'screens/priority_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -29,7 +30,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Three destinations: sidebar on desktop, bottom bar on phones.
+/// Four destinations: sidebar on desktop, bottom bar on phones.
 class ConsoleShell extends StatefulWidget {
   const ConsoleShell({super.key});
 
@@ -73,6 +74,9 @@ class _ConsoleShellState extends State<ConsoleShell> {
         runDemo: (csv) => client.recon.runDemo(csv),
         onOpenExceptions: () => _openExceptions(null),
       ),
+      PriorityScreen(
+        load: () => client.agent.priority(limit: 25),
+      ),
     ];
   }
 
@@ -114,6 +118,11 @@ class _ConsoleShellState extends State<ConsoleShell> {
                 icon: Icon(Icons.science_outlined),
                 selectedIcon: Icon(Icons.science),
                 label: 'Demo',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.low_priority_outlined),
+                selectedIcon: Icon(Icons.low_priority),
+                label: 'Priority',
               ),
             ],
           ),
@@ -204,6 +213,13 @@ class _Sidebar extends StatelessWidget {
             label: 'Demo matcher',
             selected: selectedIndex == 2,
             onTap: () => onSelect(2),
+          ),
+          const SizedBox(height: 4),
+          _SidebarItem(
+            icon: Icons.low_priority_outlined,
+            label: 'Review priority',
+            selected: selectedIndex == 3,
+            onTap: () => onSelect(3),
           ),
           const Spacer(),
           const Padding(
