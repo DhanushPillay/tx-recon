@@ -321,9 +321,9 @@ safety masking, LLM fallback paths, and the eval gates.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Agent investigation flow
   accDescr: Deterministic tools feed a composer whose output must pass the verifier before anyone sees it
-flowchart TB
     SNAP["Pinned snapshot<br/>snapshot_id"] --> TOOLS["ReconTools<br/>allow-listed reads only"]
     TOOLS --> BASE["Deterministic composer<br/>baseline dossier"]
     TOOLS --> LLM["LLM synthesizer<br/>behind --llm flag"]
