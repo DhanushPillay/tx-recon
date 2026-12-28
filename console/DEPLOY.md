@@ -57,3 +57,31 @@ Notes:
 - `serverpod cloud status live` still healthy; open the web URL once to
   confirm the pod wakes and the dashboard answers.
 - If the trial expiry passes during judging, add billing before it lapses.
+
+<!-- expansion-2026-docs -->
+## Deploy flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Console deploy flow
+  accDescr: Serverpod Cloud project, automatic migrations, seeded synthetic data
+flowchart TB
+    CLI["serverpod CLI 4.2.0<br/>project create + link"] --> LAUNCH["serverpod cloud launch<br/>first deploy"]
+    LAUNCH --> MIG["Migrations apply<br/>automatic on deploy"]
+    MIG --> SEED["ensureSeeded<br/>bundled synthetic seed"]
+    SEED --> WEB["Web URL<br/>host-derived API URL"]
+    WEB --> WARM["Warm before demo<br/>starter wakes in 4-6s"]
+```
+
+### Troubleshooting the deploy
+
+- Blank dashboard after deploy usually means the seeder has not run yet:
+  open any screen once and confirm `ensureSeeded` populated the table.
+- API calls failing from the web build mean the host derivation picked the
+  wrong API host. A `SERVER_URL` dart-define overrides it for local runs.
+- Slow first request is scale-to-zero, not an error: warm the app before
+  judging and allow up to 30s for the wake.
+- Uploads rejected at the demo endpoint hit its 400 KiB guard (server cap
+  512 KiB). Shrink the CSV; do not raise caps for a demo artifact.
+- Trial expiry suspends the project. Add billing before it lapses, and run
+  the weekly status check until judging ends.
