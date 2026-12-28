@@ -42,9 +42,9 @@ merchants trace to the unlicensed upstream — keep them local.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Zenodo pack assembly
   accDescr: Original artifacts in, unlicensed rows out
-flowchart LR
     FIG["make figures<br/>docs/fig regenerated"] --> ZIP["Zip include list<br/>code, docs, aggregates"]
     ZIP --> UP["Zenodo upload<br/>CC-BY-4.0, .zenodo.json"]
     UP --> DOI["Publish DOI<br/>copy back into README"]
