@@ -16,6 +16,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from src.agent.investigator import investigate_case
 from src.agent.llm import LlmConfig, investigate_with_composer
 from src.agent.models import CaseListResponse, CaseSummary, WorkspaceSummary
+from src.agent.prioritize import prioritize
+from src.agent.shadow_er import DEFAULT_THRESHOLD_BPS, shadow_proposals
 from src.agent.snapshot import Snapshot, load_snapshot
 from src.agent.tools import ReconTools
 from src.common.schemas import MATCHED
@@ -147,6 +149,34 @@ class WorkspaceHandler(BaseHTTPRequestHandler):
                     return
                 self._send_json(HTTPStatus.OK, listing.model_dump(mode="json"))
                 return
+            if path == "/api/priority":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                raw_status = query.get("status", ["OPEN"])[0].strip().upper()
+                status_filter = raw_status or "OPEN"
+                raw_limit = query.get("limit", [""])[0].strip()
+                try:
+                    limit = int(raw_limit) if raw_limit else None
+                    queue = prioritize(self.server.tools, status_filter=status_filter, limit=limit)
+                except ValueError as exc:
+                    self._error(HTTPStatus.BAD_REQUEST, str(exc))
+                    return
+                self._send_json(HTTPStatus.OK, queue.model_dump(mode="json"))
+                return
+            if path == "/api/shadow":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                raw_threshold = query.get("threshold_bps", [""])[0].strip()
+                raw_limit = query.get("limit", [""])[0].strip()
+                try:
+                    threshold = int(raw_threshold) if raw_threshold else DEFAULT_THRESHOLD_BPS
+                    limit = int(raw_limit) if raw_limit else 25
+                    shadow = shadow_proposals(
+                        self.server.tools, threshold_bps=threshold, limit=limit
+                    )
+                except ValueError as exc:
+                    self._error(HTTPStatus.BAD_REQUEST, str(exc))
+                    return
+                self._send_json(HTTPStatus.OK, shadow.model_dump(mode="json"))
+                return
             if path.startswith("/api/cases/"):
                 txn_id = unquote(path[len("/api/cases/") :])
                 if not txn_id or "/" in txn_id:
@@ -178,6 +208,14 @@ class WorkspaceHandler(BaseHTTPRequestHandler):
                 return
 
     def _method_not_allowed(self) -> None:
+        # Drain a bounded request body before closing so Windows clients do not
+        # race a TCP reset against the 405 response.
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            length = 0
+        if 0 < length <= 65536:
+            self.rfile.read(length)
         self._send_bytes(
             HTTPStatus.METHOD_NOT_ALLOWED,
             json.dumps({"error": "read-only workspace: only GET is allowed"}).encode("utf-8"),
