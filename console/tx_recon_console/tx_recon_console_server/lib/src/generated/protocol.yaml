@@ -1,3 +1,5 @@
+agent:
+  - priority:
 approval:
   - approve:
   - history:
