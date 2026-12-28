@@ -1,4 +1,5 @@
 import 'package:test/test.dart';
+import 'package:tx_recon_console_server/src/agent/priority.dart';
 import 'package:tx_recon_console_server/src/generated/recon/recon_status.dart';
 import 'package:tx_recon_console_server/src/generated/recon/recon_transaction.dart';
 import 'package:tx_recon_console_server/src/recon/console_seed.dart';
@@ -201,6 +202,35 @@ void main() {
       expect(
         () => endpoints.approval.approve(sessionBuilder, 'nope', 'why'),
         throwsA(anything),
+      );
+    });
+
+    test('agent priority ranks open seeded rows without writing', () async {
+      final queue = await endpoints.agent.priority(sessionBuilder, limit: 5);
+      expect(queue.snapshotId, 'console-seed');
+      expect(queue.filter, 'OPEN');
+      expect(queue.policy, consolePriorityPolicy);
+      expect(queue.count, 5);
+      expect(queue.cases, hasLength(5));
+      expect(
+        queue.cases.every((c) => c.status != ReconStatus.MATCHED),
+        isTrue,
+      );
+      for (var i = 1; i < queue.cases.length; i++) {
+        final prev = queue.cases[i - 1];
+        final next = queue.cases[i];
+        expect(prev.score, greaterThanOrEqualTo(next.score));
+        if (prev.score == next.score) {
+          expect(prev.txnId.compareTo(next.txnId), lessThan(0));
+        }
+      }
+
+      final single = await endpoints.agent.priority(sessionBuilder, limit: 1);
+      expect(single.count, 1);
+      expect(single.cases.single.txnId, queue.cases.first.txnId);
+      expect(
+        () => endpoints.agent.priority(sessionBuilder, limit: 0),
+        throwsArgumentError,
       );
     });
   });
