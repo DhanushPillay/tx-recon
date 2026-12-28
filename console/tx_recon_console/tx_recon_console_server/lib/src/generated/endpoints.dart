@@ -13,6 +13,7 @@
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:tx_recon_console_server/src/generated/recon/recon_status.dart'
     as _ibnpjnqr;
+import '../endpoints/agent_endpoint.dart' as _ik1xrao3;
 import '../endpoints/approval_endpoint.dart' as _ilu0xghs;
 import '../endpoints/dashboard_endpoint.dart' as _ibmx856o;
 import '../endpoints/recon_endpoint.dart' as _i5dshnwc;
@@ -27,6 +28,12 @@ class Endpoints extends _is.EndpointDispatch {
   @override
   void initializeOwnEndpoints(_is.Server server) {
     var endpoints = <String, _is.Endpoint>{
+      'agent': _ik1xrao3.AgentEndpoint()
+        ..initialize(
+          server,
+          'agent',
+          null,
+        ),
       'approval': _ilu0xghs.ApprovalEndpoint()
         ..initialize(
           server,
@@ -52,6 +59,31 @@ class Endpoints extends _is.EndpointDispatch {
           null,
         ),
     };
+    connectors['agent'] = _is.EndpointConnector(
+      name: 'agent',
+      endpoint: endpoints['agent']!,
+      methodConnectors: {
+        'priority': _is.MethodConnector(
+          name: 'priority',
+          params: {
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['agent'] as _ik1xrao3.AgentEndpoint).priority(
+                    session,
+                    limit: params['limit'],
+                  ),
+        ),
+      },
+    );
     connectors['approval'] = _is.EndpointConnector(
       name: 'approval',
       endpoint: endpoints['approval']!,
