@@ -346,15 +346,17 @@ agent reads, explains, investigates, drafts and routes only.
 1. **Current slice (done):** plan doc, deterministic tool layer, snapshot
    loaders, verifier, dossier composer, read-only workspace UI + API, CLI,
    tests.
-2. **Next:** persistence for runs/dossiers, LLM composer behind a flag with
-   deterministic fallback, red-team + golden eval harness, optional
-   Iceberg snapshot reader.
+2. **Phase 2 (done except Iceberg reader):** append-only SQLite run/dossier
+   store, LLM synthesizer composer behind `--llm` with deterministic fallback,
+   golden + red-team eval harness (`make agent-eval`). The Iceberg snapshot
+   reader is deferred until live Spark/Iceberg is available in the test
+   environment.
 3. **L1:** proposal drafting and maker-checker workflow with stale-snapshot
    invalidation and named humans; feature-flagged.
 4. **Later:** review prioritizer integration, Splink shadow proposals, console
    integration, L2 safe actions.
 
-## 13. Current slice (implemented)
+## 13. Implemented slices
 
 - `src/agent/models.py`, `snapshot.py`, `tools.py`, `investigator.py`,
   `verifier.py`, `workspace.py`, `__main__.py`.
@@ -363,5 +365,27 @@ agent reads, explains, investigates, drafts and routes only.
 - CLI: `python -m src.agent explain --data <snapshot> --tx <id>`.
 - Workspace: `make agent-workspace` (uses the fixture snapshot by default) or
   `python -m src.agent workspace --data <snapshot> --port 8765`.
+- Phase 2:
+  - `src/agent/store.py`: append-only SQLite `agent_runs` / `agent_dossiers`
+    with UPDATE/DELETE triggers; refuses unverified dossiers. CLI:
+    `python -m src.agent record --db runs.sqlite --tx <id>` (or `--all-open`)
+    and `python -m src.agent runs --db runs.sqlite`; `explain --db` appends too.
+  - `src/agent/safety.py`: PAN-like masking for model payloads and prose
+    sanitisation of untrusted narration (currency amounts, status-write
+    phrases and injection directives are withheld).
+  - `src/agent/llm.py`: optional OpenAI-compatible synthesizer behind `--llm`
+    (`TX_AGENT_LLM_BASE_URL`, `TX_AGENT_LLM_MODEL`, `TX_AGENT_LLM_API_KEY`,
+    `TX_AGENT_LLM_TIMEOUT_SECONDS` in `.env.example`). Max two model turns,
+    temperature 0, structured JSON only, masked untrusted payload, verifier
+    gate; any schema, identity, transport or verifier failure falls back to the
+    deterministic dossier and records the fallback in `tool_trace`.
+  - `src/agent/evals.py` + `tests/fixtures/agent_red_team.yaml`: golden
+    (41 cases) plus red-team injection/PAN fixtures; hard gates for
+    verification, citations, numeric grounding, missing-evidence disclosure and
+    policy/injection cleanliness. Run with `make agent-eval`
+    (`python -m src.agent eval`, add `--llm` for the model composer). The
+    LLM planner loop and live quality targets remain gated on operator pilot
+    data; the Iceberg reader stays deferred.
 - Tests under `tests/agent/` cover loaders, fold logic, fee parity use,
-  dossier cases, verifier rejection paths, API responses and static assets.
+  dossier cases, verifier rejection paths, API responses, static assets,
+  store append-only behaviour, safety masking, LLM fallback paths and evals.
