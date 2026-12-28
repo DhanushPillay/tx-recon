@@ -188,9 +188,9 @@ spark.sql("SELECT * FROM nessie.db.webhooks WHERE reconciliation_status != 'MATC
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Local setup sequence
   accDescr: Prerequisites, environment, infrastructure, then the no-Docker accuracy gate before the full pipeline
-flowchart TB
     PRE["Prerequisites<br/>Python 3.11, Docker, Java 17"] --> ENV["Configure .env<br/>MINIO keys"]
     ENV --> INF["Start infrastructure<br/>Redpanda, MinIO, Nessie"]
     INF --> VENV["Virtual environment<br/>install dev extras"]
