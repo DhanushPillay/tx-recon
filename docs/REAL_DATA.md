@@ -108,3 +108,36 @@ the mix unevenly; health gate is ≥85%. Kafka latency measured isolated —
 the combined run's p50 (50 ms) was post-burst backlog, documented in
 `results_kafka_real.json`. Per-scale wall time ≈ 2× the timed MERGE (setup
 scans + binpack hygiene); full 3-scale suite ≈ 13 min in one JVM.
+
+<!-- expansion-2026-docs -->
+## Loader flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Real-data loader flow
+  accDescr: Thiru card rows become webhooks and settlements with injected exception buckets
+flowchart TB
+    SRC["thiru Financial_Transactions<br/>13,305,915 rows, unlicensed"] --> LOAD["real_data loader<br/>src/adapters/real_data.py"]
+    LOAD --> WH["webhooks<br/>honest leg"]
+    LOAD --> ST["settlements<br/>derived leg"]
+    LOAD --> MIX["Injected buckets<br/>5% mismatch, 2% noise, 5% orphan, 2% dup"]
+    WH --> RUN["Pipeline MERGE<br/>87.97 percent end-to-end"]
+    ST --> RUN
+    MIX --> GAP["Harness vs pipeline gap<br/>about 253k duplicate fold"]
+```
+
+### Why the gap between harness and pipeline is expected
+
+The loader plan and the pipeline disagree on exactly one bucket: duplicate
+settlements. The harness folds them latest-wins; the pipeline sums rows
+that differ on date or bank reference, which moves roughly 253k rows from
+the duplicate bucket into fee mismatch. That is the whole 89.98% versus
+87.97% story, and it is documented here so nobody has to rediscover it.
+
+- The belbino source stays blocked behind Kaggle credentials; nothing in
+  this repo depends on it.
+- Bugs the real run exposed and fixed: metrics drift from float summation,
+  `unionByName` column drift, dust clamping, benchmark dedup, and
+  kill-safe flushing.
+- Benchmarks on the real data used 15.8 GB RAM with an 8g driver and 128
+  shuffles at 5M rows and above. See `docs/BENCHMARKS.md` for the tables.
