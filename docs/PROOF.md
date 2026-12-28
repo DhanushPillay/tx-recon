@@ -62,3 +62,35 @@ So a failure means one of three things: the SQL and Python scorers disagree, the
 - Recall may decrease (intentional). The proof does not claim `F1` or `recall` preservation, only `FP` monotonicity.
 - That `apply_residual`'s demotion cannot later be undone by the next reconciliation batch: `EXCEPTION_FEE_MISMATCH` is not in `TERMINAL_STATUSES`, so clause 3 re-evaluates it and a corrected settlement promotes it back to `MATCHED`. That is intended (a corrected settlement should win) but it means the residual verdict is not sticky.
 - Timing, liveness, and streaming dedup are not covered here; they are tested separately in `docs/RUNBOOK.md` failure injection scenarios.
+
+<!-- expansion-2026-docs -->
+## Proof shape
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Downgrade-only proof
+  accDescr: The residual pass acts only on rows already predicted matched
+flowchart TB
+    M["Base matcher M<br/>MATCHED or not"] --> SPLIT{"Predicted MATCHED?"}
+    SPLIT -->|subset A| KEEP["True positives<br/>may demote to FN, never FP"]
+    SPLIT -->|subset B| DEM["False positives<br/>demotion shrinks FP"]
+    SPLIT -->|set C| SKIP["Already not matched<br/>residual never promotes"]
+    KEEP --> INEQ["FP after R_tau<br/>is a subset of FP before"]
+    DEM --> INEQ
+    SKIP --> INEQ
+```
+
+### Worked calibration
+
+With `DEFAULT_TAU=0.9`, a score of 0.95 fires only on merchant-rate
+disagreement (default rate says match, merchant rate says mismatch). On
+the harness the base matcher already has zero false positives, so the
+residual pass is the identity there and the invariant holds trivially.
+
+In production the same pass is a safety net: if merchant rates drift, it
+recovers false positives a default-only MERGE would have introduced, at
+the possible cost of recall. What it never does is create a new false
+positive, promote a row, or touch rows outside the predicted-matched set.
+The hypothesis test scores rows through the actual SQL the pass runs, so a
+failure means SQL/Python disagreement, a non-monotone score, or a widened
+demote-only gate.
