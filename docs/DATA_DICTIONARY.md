@@ -196,9 +196,9 @@ One rule ties the file together: every `batch_`-prefixed integer has to sum to `
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Core tables and files
   accDescr: Webhooks, settlements, and bank statements join on transaction and bank references
-flowchart LR
     WH["webhooks<br/>13 columns, bucket 16"] --> DLQ["webhooks_dlq<br/>7 columns, payload_hash"]
     ST["Settlements<br/>5-col minimal, 13-col canonical"] -->|transaction_id| WH
     BK["Bank statements<br/>MT940 third leg"] -->|link_tx or amount window| WH
