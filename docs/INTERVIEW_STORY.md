@@ -34,3 +34,33 @@ python -m src.pipeline --date 2026-09-04               # real PG file (fail-clos
 - *Why provider batches?* Calendar date creates false MISSINGs around cut-offs. Per-provider `lag_days` + the `missing_within_lag` gauge separates expected delay from truly missing. `late_sla_days` collapsed to one global `LATE_SLA_DAYS` threshold: the sweep reads the target table, so there is no provider to read per row.
 - *How do you know a slowdown is real?* Baselines carry a hardware fingerprint; the regression gate warns on a new machine and fails on metric movement (>15% throughput drop, >20% p99 rise, >15% rows/sec drop, match_rate < 85%). `make regression` runs the full suite on both sides and gates throughput. CI's step compares the accuracy-only artifact, so there it gates match_rate alone and prints which metrics it compared. Every benchmark runs on real data (`results_real.json`).
 - *What doesn't it do?* Single-node (13M proven, not billions), USD-magnitudes as notional INR, no transactional outbox — checkpoint + idempotent MERGE + bucket layout is the scale story. Full prod Terraform (KMS, per-table lifecycle, IAM) remains a skeleton. Webhook authenticity is unenforced in-repo by design: there is no HMAC helper and the Kafka source exposes no record headers, so verification can only live at the producer edge, outside this codebase. Wire auth is SASL via `REQUIRE_KAFKA_SASL`, which is off by default.
+
+<!-- expansion-2026-docs -->
+## Pitch flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Ninety-second pitch flow
+  accDescr: Grain, fees, match, third leg, proof, in speaking order
+flowchart LR
+    G["1 Grain<br/>bucket 16, provider batches"] --> F["2 Fees<br/>integer paise, one FeeEngine"]
+    F --> M["3 Match<br/>one idempotent MERGE, WAP gate"]
+    M --> T["4 Third leg<br/>MT940 bank evidence"]
+    T --> P["5 Prove it<br/>94.6 percent sample, 87.97 percent pipeline"]
+```
+
+### Precision notes for follow-up questions
+
+- On webhook authenticity: a signing library exists in the repo but is not
+  wired into ingest, and the Kafka source exposes no record headers. Say so
+  plainly and point to `SECURITY.md`: verification belongs at the producer
+  edge, and the only wire control today is SASL behind
+  `REQUIRE_KAFKA_SASL`, off by default.
+- On the two percentages: 94.6% is the checked 10k sample mix; 87.97% is
+  the full 12.6M pipeline run end-to-end. The 89.98% loader-plan figure is
+  arithmetic over the same files, not a pipeline result. `docs/BENCHMARKS.md`
+  has the provenance table if you are pressed.
+- On scale honesty: 13M rows are proven on a single node. Billions would
+  need the bucket layout plus partition evolution, not a new matcher.
+- Close with the demo: accuracy gate first (seconds, no infra), then the
+  fail-closed pipeline run on the real PG file.
