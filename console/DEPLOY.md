@@ -63,9 +63,9 @@ Notes:
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Console deploy flow
   accDescr: Serverpod Cloud project, automatic migrations, seeded synthetic data
-flowchart TB
     CLI["serverpod CLI 4.2.0<br/>project create + link"] --> LAUNCH["serverpod cloud launch<br/>first deploy"]
     LAUNCH --> MIG["Migrations apply<br/>automatic on deploy"]
     MIG --> SEED["ensureSeeded<br/>bundled synthetic seed"]
