@@ -1,0 +1,11 @@
+### Deterministic ordering of non-MATCHED console transactions.
+class: PriorityQueue
+fields:
+  snapshotId: String
+  batchDate: String?
+  ### Only OPEN is supported; excludes MATCHED, keeps pending rows.
+  filter: String
+  count: int
+  ### Policy id; the console variant uses row fields only.
+  policy: String
+  cases: List<PriorityCase>
