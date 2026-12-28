@@ -1,7 +1,7 @@
 """Append-only local store for agent runs, dossiers, proposals and feedback.
 
 SQLite is the local/dev store; the same records map to the Iceberg agent
-tables described in docs/AI_AGENT_PLAN.md. Runs, dossiers and feedback reject
+tables described in docs/AI_AGENT.md. Runs, dossiers and feedback reject
 UPDATE and DELETE. Proposals keep their agent-authored payload immutable while
 allowing only the human maker-checker state machine to advance.
 """
