@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from src.agent.investigator import investigate_case
+from src.agent.llm import LlmConfig, investigate_with_composer
 from src.agent.models import CaseListResponse, CaseSummary, WorkspaceSummary
 from src.agent.snapshot import Snapshot, load_snapshot
 from src.agent.tools import ReconTools
@@ -62,9 +63,16 @@ class AgentHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, address: tuple[str, int], tools: ReconTools, static_dir: Path):
+    def __init__(
+        self,
+        address: tuple[str, int],
+        tools: ReconTools,
+        static_dir: Path,
+        llm_config: LlmConfig | None = None,
+    ):
         self.tools = tools
         self.static_dir = static_dir
+        self.llm_config = llm_config
         super().__init__(address, WorkspaceHandler)
 
 
@@ -145,7 +153,12 @@ class WorkspaceHandler(BaseHTTPRequestHandler):
                     self._error(HTTPStatus.BAD_REQUEST, "transaction id is required")
                     return
                 try:
-                    investigation = investigate_case(self.server.tools, txn_id)
+                    if self.server.llm_config is None:
+                        investigation = investigate_case(self.server.tools, txn_id)
+                    else:
+                        investigation = investigate_with_composer(
+                            self.server.tools, txn_id, config=self.server.llm_config
+                        ).investigation
                 except KeyError:
                     self._error(HTTPStatus.NOT_FOUND, f"unknown transaction: {txn_id}")
                     return
@@ -185,6 +198,7 @@ def make_server(
     *,
     port: int = 8765,
     snapshot: Snapshot | None = None,
+    llm_config: LlmConfig | None = None,
 ) -> AgentHTTPServer:
     """Bind a loopback-only server over a pinned snapshot.
 
@@ -200,4 +214,4 @@ def make_server(
         )
         snapshot = load_snapshot(source)
     tools = ReconTools(snapshot)
-    return AgentHTTPServer(("127.0.0.1", port), tools, _STATIC_DIR)
+    return AgentHTTPServer(("127.0.0.1", port), tools, _STATIC_DIR, llm_config=llm_config)
