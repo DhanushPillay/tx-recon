@@ -68,9 +68,9 @@ So a failure means one of three things: the SQL and Python scorers disagree, the
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Downgrade-only proof
   accDescr: The residual pass acts only on rows already predicted matched
-flowchart TB
     M["Base matcher M<br/>MATCHED or not"] --> SPLIT{"Predicted MATCHED?"}
     SPLIT -->|subset A| KEEP["True positives<br/>may demote to FN, never FP"]
     SPLIT -->|subset B| DEM["False positives<br/>demotion shrinks FP"]
