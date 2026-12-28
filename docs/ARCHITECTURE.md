@@ -209,9 +209,9 @@ sql/marts/         fact_reconciliation mart (migrations/V* is source of truth)
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Iceberg maintenance sequence
   accDescr: Expiry first, then orphan cleanup, binpacking, and manifest retention
-flowchart LR
     EXP["Expire snapshots"] --> ORP["Orphan cleanup<br/>3 days"]
     ORP --> BIN["Binpack<br/>rewrite small files"]
     BIN --> MAN["Manifest rewrite<br/>retain_last 7"]
