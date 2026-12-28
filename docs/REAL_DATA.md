@@ -114,9 +114,9 @@ scans + binpack hygiene); full 3-scale suite ≈ 13 min in one JVM.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Real-data loader flow
   accDescr: Thiru card rows become webhooks and settlements with injected exception buckets
-flowchart TB
     SRC["thiru Financial_Transactions<br/>13,305,915 rows, unlicensed"] --> LOAD["real_data loader<br/>src/adapters/real_data.py"]
     LOAD --> WH["webhooks<br/>honest leg"]
     LOAD --> ST["settlements<br/>derived leg"]
