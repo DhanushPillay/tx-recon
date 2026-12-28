@@ -190,3 +190,32 @@ Per-merchant negotiated rates override instrument rates within each card. The ME
 One rule ties the file together: every `batch_`-prefixed integer has to sum to `settlement_rows_evaluated`, which is what `check_batch_drift` in `src/pipeline.py` enforces. A run that adds a status without adding its mirror fails that check instead of quietly publishing a rate over part of its own rows.
 
 `data/metrics_20260904.json` is the shipped example: 10,000 settlement rows, 9,805 after the collapse, 8,813 matched, `batch_match_rate` 0.8988.
+
+<!-- expansion-2026-docs -->
+## Table relationships
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Core tables and files
+  accDescr: Webhooks, settlements, and bank statements join on transaction and bank references
+flowchart LR
+    WH["webhooks<br/>13 columns, bucket 16"] --> DLQ["webhooks_dlq<br/>7 columns, payload_hash"]
+    ST["Settlements<br/>5-col minimal, 13-col canonical"] -->|transaction_id| WH
+    BK["Bank statements<br/>MT940 third leg"] -->|link_tx or amount window| WH
+    WH --> MET["Batch metrics<br/>drift sum rule"]
+    MET --> EX["Example metrics_20260904<br/>8813 of 9805 = 0.8988"]
+```
+
+### Join keys that matter
+
+- `transaction_id` is the grain everywhere. Webhooks are bucketed by it;
+  settlements and bank rows join back to it.
+- The bank evidence rule accepts an exact `link_tx` match, or an unlinked
+  credit within 1 paise and the configured lag window.
+- Statuses are set in exactly one place each: the dictionary table above is
+  the authority for which MERGE arm or pass writes which status.
+- Reversal vocabulary (`REFUND` and friends) is matched as text from the
+  bank narrative; instruments are the fixed set `UPI`, `CREDIT_CARD`,
+  `DEBIT_CARD`, `NETBANKING`, `WALLET`, and `INTERNATIONAL`.
+- Fee math is `(amount * bps + 5000) // 10000` in integer paise against
+  versioned rate cards; the metrics file closes the loop per batch.
