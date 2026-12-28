@@ -203,3 +203,33 @@ config/
   providers.yaml   per-provider lag_days / cutoff / cadence, plus the global late_sla_days
 sql/marts/         fact_reconciliation mart (migrations/V* is source of truth)
 ```
+
+<!-- expansion-2026-docs -->
+## Maintenance order at a glance
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Iceberg maintenance sequence
+  accDescr: Expiry first, then orphan cleanup, binpacking, and manifest retention
+flowchart LR
+    EXP["Expire snapshots"] --> ORP["Orphan cleanup<br/>3 days"]
+    ORP --> BIN["Binpack<br/>rewrite small files"]
+    BIN --> MAN["Manifest rewrite<br/>retain_last 7"]
+    MAN --> MAIN["nessie.db.webhooks<br/>main branch"]
+```
+
+### Design invariants worth repeating
+
+- Grain is one row per `transaction_id`, bucketed with `bucket(16, transaction_id)`
+  so both sides of the MERGE join colocate their keys.
+- The MERGE never deletes: four UPDATE arms and one INSERT arm converge on
+  re-runs, and late corrections update the previous answer in place.
+- Money is integer paise end to end. The fee formula is
+  `(amount * bps + 5000) // 10000`, generated into Spark SQL and pinned to
+  the Python `FeeEngine` by golden tests.
+- Provider batches use `{provider}:{batch_date}` tags with per-provider lag;
+  the late SLA is one global threshold (default 7), not per-provider.
+- The bank leg and the residual scorer can only demote `MATCHED`, never
+  promote. Corrections are append-only journal entries.
+- Fail-closed switches stay explicit: strict SLO, strict fee rates, SASL,
+  and the WAP gate each fail the run rather than degrade silently.
