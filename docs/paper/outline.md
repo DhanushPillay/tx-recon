@@ -287,3 +287,34 @@ from seed + profile + commit.
 - [ ] Hand-audit completion: 200 rows, disagreement rate
 - [ ] Unseen-merchant generator config for test seeds 5-7
 - [ ] Zenodo DOI for the reproducibility pack
+
+<!-- expansion-2026-docs -->
+## Research flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Paper research flow
+  accDescr: Fault sensitivity first, matcher baselines second, scaling third
+flowchart TB
+    BASE["Clean synthetic base<br/>truth before mutation"] --> RQ1["RQ1 Fault sensitivity<br/>F1-F12, four profiles"]
+    RQ1 --> RQ2["RQ2 Matcher baselines<br/>B0 exact to B3 logistic"]
+    RQ2 --> KILL{"Kill gate on<br/>dev seed 4?"}
+    KILL -->|pass| RQ3["RQ3 Latency scaling<br/>1M, 5M, 12M candidates"]
+    KILL -->|fail| STOP["Stop and revise<br/>pre-registered rule"]
+    RQ3 --> PACK["Zenodo pack<br/>generator, scorer, sample"]
+```
+
+### How the phases depend on each other
+
+- RQ1 can start from the existing generator: faults F1-F12 across clean,
+  realistic, stressed, and adversarial profiles, with truth recorded
+  before mutation so labels never depend on the matcher under test.
+- RQ2 is gated. Baselines B0 (exact) through B3 (logistic) run only after
+  the pre-registered kill gate on dev seed 4; a fail stops the line rather
+  than inviting post-hoc tuning.
+- RQ3 measures latency and candidate counts at 1M/5M/12M. It reuses the
+  MERGE timings already proven locally but reports them under the paper's
+  own protocol, not by copying README numbers.
+- Held-out discipline is fixed: train seeds 1-3, dev 4, test 5-7, plus an
+  unseen-merchant gap. The 200-row hand audit (seed 42) anchors label
+  quality independently of all of it.
