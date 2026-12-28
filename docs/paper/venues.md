@@ -291,3 +291,35 @@ Nothing below is confirmed on a primary page at the access date
 - All venues: registration and travel costs are separate from
   publication fees and are unchecked here except where a page above
   states otherwise.
+
+<!-- expansion-2026-docs -->
+## Venue decision flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Venue selection flow
+  accDescr: Free archival routes first, workshops where the benchmark story fits
+flowchart TB
+    Q{"Archival or<br/>non-archival?"}
+    Q -->|archival| ARX["arXiv cs.DB<br/>free, endorsement needed"]
+    Q -->|workshop| WS{"Benchmark<br/>or systems fit?"}
+    WS -->|benchmark| DAMON["DaMoN / FinDS<br/>SIGMOD workshops"]
+    WS -->|systems| VLDB["VLDB workshops<br/>QDB, TPCTC"]
+    ARX --> CHK["Predatory-avoidance<br/>checklist before submit"]
+    DAMON --> CHK
+    VLDB --> CHK
+```
+
+### Decision notes worth keeping current
+
+- Re-verify every date on the primary page before acting. This file was
+  built that way on 2026-12-10; workshop deadlines move annually.
+- Non-archival workshop routes (FinDS is the model) let the same work
+  appear later as a full paper, which matters more than speed.
+- ACM routes carry APC exposure ($350/$250 subsidised in 2026, not 2027);
+  price that into the choice between VLDB, ICDE, CIKM, and the free
+  arXiv-first path.
+- DataMod (Springer LNCS) stays a weak fit on scope, however good the
+  venue feels. Weak scope fit plus LNCS is a bad trade for this paper.
+- Anything on the unverified list below stays unverified until a primary
+  page says otherwise. No secondary aggregator counts as evidence here.
