@@ -114,9 +114,9 @@ wake; the first request after idle is slow, not broken.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart LR
   accTitle: Submission demo flow
   accDescr: Lakehouse proves scale locally while the console shows the same logic on synthetic seed data
-flowchart LR
     LAKE["Lakehouse locally<br/>12.6M rows, 87.97 percent"] --> EVID["Evidence<br/>BENCHMARKS + REAL_DATA"]
     CONS["Flutter console<br/>synthetic seed"] --> DASH["Dashboard<br/>KPIs live"]
     DASH --> EXC["Exceptions<br/>maker-checker approve"]
