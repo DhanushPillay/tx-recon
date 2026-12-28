@@ -143,9 +143,9 @@ be replayed or bulk-purged, so they need a human.
 
 ```mermaid
 %%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+flowchart TB
   accTitle: Trust boundaries
   accDescr: Local bindings and unwired controls leave producer-edge signing and TLS as deployment duties
-flowchart TB
     EDGE["Producer edge<br/>gateway + signing lives here"] -.->|unwired in repo| KAFKA["Redpanda<br/>plaintext, loopback only"]
     KAFKA --> ING["Ingest<br/>PAN guard, file registry"]
     ING --> ICE["Iceberg on MinIO<br/>nessie.db tables"]
