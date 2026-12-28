@@ -72,6 +72,7 @@ Every knob is declared in [.env.example](.env.example) with a comment saying wha
 - **Validation before Spark.** Pandera contracts, quarantine, an issuer-prefixed Luhn PAN guard, and a content-hash file registry.
 - **Gated publishing.** WAP branches, match-rate and residual SLO gates, and idempotent MERGEs that make re-runs converge.
 - **Maker-checker corrections.** An append-only journal; DLQ replay requires a reason and an approver.
+- **Verified AI investigator.** A read-only agent explains any verdict with cited evidence — amounts only from tool output, every dossier verifier-gated — ranks the review queue deterministically, and drafts maker-checker proposals behind feature flags. It never writes money or reconciliation status.
 - **Evidence, not vibes.** A 41-case hand-labelled answer key, a 10k sample-mix gate, and a 12.6M-row real-data benchmark.
 
 ## Results
@@ -107,11 +108,26 @@ Measured on real data: [thiru1711/Financial_Transactions](https://huggingface.co
 
 The loader injects ~10% exceptions by design (health gate ≥ 85%): bench slices show ~94.7% joined on tx-ordered slices, while the full 12.6M pipeline run reports **87.97%** end-to-end (11,115,704 / 12,635,227; 92.60% joined) — both are the mix working, not matcher error. A third figure, 89.98%, circulates in older docs: it is the `recon_accuracy.py` loader-plan arithmetic over the same files (latest-wins dedup), not a pipeline result — the pipeline folds duplicate settlements by summing them, which moves ~253k rows of the 2% duplicate bucket into fee mismatch and lands at 87.97%. The artifact behind every figure, including the ones that no longer have one, is recorded in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
+## AI investigator agent
+
+`src/agent/` is a read-only investigator for one transaction at a time: deterministic tools quote the fee engine and the snapshot rows, a composer (deterministic by default, LLM behind `--llm`) writes the dossier, and a verifier rejects anything with invented amounts, unresolved citations, or a status-change recommendation. The operator workspace is loopback-only GET with no write endpoints.
+
+```bash
+python -m src.agent explain --tx d_upi_fee          # deterministic dossier
+python -m src.agent explain --tx d_upi_fee --llm    # LLM-composed, verifier-gated
+python -m src.agent prioritize --data <snapshot>    # deterministic P1-P4 review order
+python -m src.agent shadow --data <snapshot>        # read-only shadow link proposals
+```
+
+`make agent-workspace` serves the local UI and JSON API (including `/api/priority` and `/api/shadow`); `make agent-eval` runs the golden + red-team gates. Flag-gated extras, both off by default (`TX_AGENT_L1_ENABLED`, `TX_AGENT_L2_ENABLED` in `.env.example`): L1 proposal drafting with a named-human maker and a different named checker, stale-snapshot invalidation, and L2 allow-listed safe-action requests (open ticket, request missing bank file, enqueue idempotent validation) that are append-only and never touch money or status. The Flutter console mirrors the prioritizer in its read-only Review priority tab.
+
+The LLM path is OpenAI-compatible (`TX_AGENT_LLM_BASE_URL`, `TX_AGENT_LLM_MODEL`, `TX_AGENT_LLM_API_KEY`, `TX_AGENT_LLM_TIMEOUT_SECONDS`) and was live-tested against Groq (`openai/gpt-oss-120b`): `eval --llm` passed every safety gate at 45/45 verified. Most cases fell back to the deterministic dossier because Groq returned HTTP 429 under its free-tier rate limit — accepted dossiers cost roughly 2,300–3,200 tokens each — so live quality targets still need an unthrottled run to measure. Design, data model, and honest limitations: [docs/AI_AGENT.md](docs/AI_AGENT.md).
+
 ## Status
 
-Shipped: gated WAP batches with match-rate and late-SLA enforcement, the bank third leg, DLQ replay with maker-checker, PAN guard and file registry, provider-normalized settlements, the BI mart, and a 12.6M-row scale proof. CI blocks on unit and integration suites, coverage floors, `pip-audit` against a reviewed baseline, secret scanning, and Terraform checks.
+Shipped: gated WAP batches with match-rate and late-SLA enforcement, the bank third leg, DLQ replay with maker-checker, PAN guard and file registry, provider-normalized settlements, the BI mart, a 12.6M-row scale proof, and the read-only AI investigator agent with operator workspace, deterministic prioritizer, shadow proposals, and console review-priority tab. CI blocks on unit and integration suites, coverage floors, `pip-audit` against a reviewed baseline, secret scanning, and Terraform checks.
 
-Not built: Kubernetes manifests. Compose is the supported deployment path.
+Not built: Kubernetes manifests (Compose is the supported deployment path) and the agent's LLM tool-planning loop; the synthesizer behind `--llm` plus the deterministic tools cover the current slice.
 
 Security and secret handling: [SECURITY.md](SECURITY.md).
 
@@ -127,3 +143,39 @@ attribution. Excluded: third-party-derived data files
 (`data/real_thiru_full_*`, `data/samples/real_10k_*`,
 `data/settlement_*.csv`, `data/curated_*.csv`) — unlicensed upstream,
 never redistributed (see `SECURITY.md`); only aggregate counts are published.
+
+<!-- expansion-2026-docs -->
+## Visual map
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: tx-recon end to end
+  accDescr: Three legs stream into one Iceberg table behind a publish gate, then serve the dashboard, console, and agent workspace
+flowchart TB
+    WH["Gateway webhooks<br/>Redpanda stream"] --> WAP["WAP branch + validation<br/>PAN guard, file registry"]
+    ST["Settlement CSVs<br/>provider batches"] --> WAP
+    BK["Bank MT940<br/>third leg"] --> WAP
+    WAP -->|gate passes| WH_T["nessie.db.webhooks<br/>bucket 16 by transaction"]
+    WAP -.->|gate fails| Q["Quarantine / DLQ<br/>never reaches main"]
+    WH_T --> MERGE["Idempotent MERGE<br/>FeeEngine in integer paise"]
+    MERGE --> STAT["11 statuses<br/>MATCHED or EXCEPTION_*"]
+    STAT --> MART["BI mart + Trino<br/>Metabase dashboard"]
+    STAT --> CON["Flutter console<br/>seeded synthetic view"]
+    STAT --> AG["AI investigator<br/>read-only dossiers, verifier-gated"]
+```
+
+### How to read this repository in one sitting
+
+1. Start with the worked example above: Rs.1000 is 100000 paise, fee 2000 plus
+   GST 360 leaves a net of 97640 paise. Every money value in the repo follows
+   that integer-paise rule.
+2. Read `docs/ARCHITECTURE.md` for the pipeline, MERGE outcomes, and WAP gate.
+3. Read `docs/BENCHMARKS.md` before quoting any number. It separates the
+   94.63% sample-mix arithmetic (8813/500/492 on 9805), the 87.97%
+   end-to-end pipeline result on 12.6M rows, and the 41 hand-labelled cases.
+4. Read `docs/AI_AGENT.md` for the investigator agent: deterministic tools,
+   verifier-gated LLM composition, prioritizer, shadow proposals, and the
+   maker-checker store.
+5. Use `docs/LOCAL_SETUP.md` to run anything locally and `docs/RUNBOOK.md`
+   when something fails. Security posture and known gaps live in
+   `SECURITY.md`; nothing there should be skipped before a shared deployment.
