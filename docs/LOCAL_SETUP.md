@@ -31,6 +31,8 @@ How to run tx-recon on your machine.
 | `make bench` | the four real-data benchmark suites |
 | `make regression-full` | gate kafka, latency and iceberg too; run `make bench` first |
 | `make figures` | regenerate the four paper figures in `docs/fig/` from the archived 10k sample |
+| `make agent-workspace` | read-only AI investigator workspace UI + API on the fixture snapshot (loopback); see `docs/AI_AGENT.md` |
+| `make agent-eval` | agent golden + red-team eval gates, deterministic by default (add `--llm` via the CLI for the model composer) |
 | `make notebook` | open JupyterLab in `notebooks/` |
 | `make clean` | remove `__pycache__` and `.pyc` |
 | `make help` | the list above |
@@ -180,3 +182,32 @@ from src.common.config import get_spark_session
 spark = get_spark_session("Query")
 spark.sql("SELECT * FROM nessie.db.webhooks WHERE reconciliation_status != 'MATCHED'").show()
 ```
+
+<!-- expansion-2026-docs -->
+## Setup path
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Local setup sequence
+  accDescr: Prerequisites, environment, infrastructure, then the no-Docker accuracy gate before the full pipeline
+flowchart TB
+    PRE["Prerequisites<br/>Python 3.11, Docker, Java 17"] --> ENV["Configure .env<br/>MINIO keys"]
+    ENV --> INF["Start infrastructure<br/>Redpanda, MinIO, Nessie"]
+    INF --> VENV["Virtual environment<br/>install dev extras"]
+    VENV --> ACC["Accuracy gate<br/>no Docker needed, about 10s"]
+    ACC --> PIPE["Full pipeline<br/>fail-closed, real PG file only"]
+    PIPE --> TEST["Tests + benchmarks<br/>see Make table above"]
+```
+
+### Order matters
+
+- Configure `.env` before starting infrastructure; MinIO credentials are
+  read at container start.
+- Nessie has no volume in compose: restarting infra loses the catalog,
+  which is safe for demos and wrong for anything you care about.
+- Run the accuracy gate before the pipeline. It needs no Docker and proves
+  the fee engine against the 10k sample (~94.6%, gate 85%) in seconds.
+- The pipeline is fail-closed and never synthesizes a settlement file. The
+  destructive seed snippet in step 5 is a deliberate, labelled exception.
+- Keep fail-closed switches visible while debugging; a green run with
+  strict modes off is not the same claim as a green run with them on.
