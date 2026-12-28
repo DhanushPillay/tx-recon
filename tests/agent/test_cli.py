@@ -182,6 +182,8 @@ def test_main_requires_subcommand():
 
 def test_ascii_safe():
     assert cli._ascii_safe("₹1,000.00 · ok") == "Rs 1,000.00 - ok"
+    assert cli._ascii_safe("non‑breaking — “quote”") == 'non-breaking - "quote"'
+    assert cli._ascii_safe("emoji 😀 gone").isascii()
 
 
 def test_print_dossier_accepts_investigation(capsys):
