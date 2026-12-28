@@ -149,7 +149,7 @@ def test_fixture_fallback_cases_are_medium_confidence(fixture_tools):
     assert bad_date.fee_quote.date_source == "settlement"
     assert bad_date.fee_quote.date_used is None
     assert any(
-        "Effective date None precedes the earliest rate card" in q
+        "Effective date none precedes the earliest rate card" in q
         for q in bad_date.dossier.unresolved_questions
     )
 
