@@ -11,6 +11,7 @@ A future LLM composer replaces this function behind the same verifier gate.
 from __future__ import annotations
 
 from src.agent.models import AgentDossier, CaseInvestigation, Confidence, Finding
+from src.agent.safety import safe_prose
 from src.agent.tools import CaseContext, ReconTools
 from src.agent.verifier import verify_dossier
 from src.common.schemas import (
@@ -50,9 +51,9 @@ def _declared_currencies(context: CaseContext) -> tuple[str | None, list[str]]:
 
 def _settlement_currency_text(settlement_currencies: list[str], context: CaseContext) -> str:
     if context.folded and context.folded.currency:
-        return context.folded.currency
+        return safe_prose(context.folded.currency, limit=32)
     if settlement_currencies:
-        return "/".join(settlement_currencies)
+        return "/".join(safe_prose(code, limit=32) for code in settlement_currencies)
     if context.case.settlements:
         return "NULL"
     return "absent"
@@ -66,7 +67,7 @@ def _build_findings(context: CaseContext) -> list[Finding]:
             label="Published status",
             detail=(
                 f"Snapshot {meta.snapshot_id} records status {case.status} for "
-                f"{case.txn_id}; batch date {meta.batch_date or 'not set'}."
+                f"{case.txn_id}; batch date {safe_prose(meta.batch_date, fallback='not set', limit=32)}."
             ),
             evidence_refs=[f"snapshot:{case.txn_id}"],
         )
@@ -82,10 +83,10 @@ def _build_findings(context: CaseContext) -> list[Finding]:
             Finding(
                 label="Gateway webhook",
                 detail=(
-                    f"{amount}; date {row.date or 'unknown'}; "
-                    f"instrument {row.instrument_type or 'unknown'}; "
-                    f"merchant {row.merchant_id or 'unknown'}; "
-                    f"currency {row.currency or 'NULL'}."
+                    f"{amount}; date {safe_prose(row.date, limit=32)}; "
+                    f"instrument {safe_prose(row.instrument_type, limit=48)}; "
+                    f"merchant {safe_prose(row.merchant_id, limit=64)}; "
+                    f"currency {safe_prose(row.currency, fallback='NULL', limit=24)}."
                 ),
                 evidence_refs=[f"webhook:{case.txn_id}"],
                 amount_paise=row.amount_paise,
@@ -100,10 +101,10 @@ def _build_findings(context: CaseContext) -> list[Finding]:
                     f"Settled total {fmt_money(folded.total_paise)} across "
                     f"{folded.row_count} rows ({folded.collapsed_count} collapsed "
                     f"redeliveries, {folded.distinct_count} distinct); "
-                    f"effective date {folded.effective_date or 'none'}; "
-                    f"instrument {folded.instrument_type or 'unknown'}; "
-                    f"merchant {folded.merchant_id or 'unknown'}; "
-                    f"currency {folded.currency or 'NULL'}."
+                    f"effective date {safe_prose(folded.effective_date, fallback='none', limit=32)}; "
+                    f"instrument {safe_prose(folded.instrument_type, limit=48)}; "
+                    f"merchant {safe_prose(folded.merchant_id, limit=64)}; "
+                    f"currency {safe_prose(folded.currency, fallback='NULL', limit=24)}."
                 ),
                 evidence_refs=[
                     f"settlement:{index}:{row.row_id}" for index, row in enumerate(case.settlements)
@@ -117,7 +118,8 @@ def _build_findings(context: CaseContext) -> list[Finding]:
             Finding(
                 label=f"Bank statement row {index + 1}",
                 detail=(
-                    f"date {row.date or 'unknown'}; amount {amount}; note {row.note or 'none'}."
+                    f"date {safe_prose(row.date, limit=32)}; amount {amount}; "
+                    f"note {safe_prose(row.note, fallback='none', limit=120)}."
                 ),
                 evidence_refs=[f"bank:{index}:{row.row_id}"],
                 amount_paise=row.amount_paise,
@@ -136,7 +138,7 @@ def _build_findings(context: CaseContext) -> list[Finding]:
                     f"{fmt_money(quote.fee_paise)} and expected net "
                     f"{fmt_money(quote.net_paise)}; tolerance "
                     f"{fmt_money(quote.tolerance_paise)}; date used "
-                    f"{quote.date_used or 'none'} ({quote.date_source})."
+                    f"{safe_prose(quote.date_used, fallback='none', limit=32)} ({quote.date_source})."
                 ),
                 evidence_refs=[f"fee:{case.txn_id}"],
                 amount_paise=quote.net_paise,
@@ -201,7 +203,7 @@ def _unresolved_questions(
     if quote is not None:
         if not quote.instrument_known:
             questions.append(
-                f"Instrument type {quote.instrument_type} is outside the configured "
+                f"Instrument type {safe_prose(quote.instrument_type, limit=48)} is outside the configured "
                 "instrument list; FeeEngine used the default rate card."
             )
         if quote.date_source == "none":
@@ -210,7 +212,8 @@ def _unresolved_questions(
             )
         elif not quote.date_in_rate_history:
             questions.append(
-                f"Effective date {quote.date_used} precedes the earliest rate card; confirm "
+                f"Effective date {safe_prose(quote.date_used, fallback='none', limit=32)} "
+                "precedes the earliest rate card; confirm "
                 "which historical card applies."
             )
     if null_currency:
@@ -409,7 +412,11 @@ def _classify(
 
     if status == EXCEPTION_CURRENCY_MISMATCH:
         settlement_text = _settlement_currency_text(settlement_currencies, context)
-        webhook_text = webhook_currency or ("NULL" if case.webhook is not None else "absent")
+        webhook_text = (
+            safe_prose(webhook_currency, limit=24)
+            if webhook_currency
+            else ("NULL" if case.webhook is not None else "absent")
+        )
         if currency_conflict:
             return (
                 "The gateway and settlement legs declare different currencies; no conversion "
