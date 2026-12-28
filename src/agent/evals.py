@@ -1,6 +1,6 @@
 """Golden and red-team evaluation harness for the investigator composer.
 
-The gates mirror docs/AI_AGENT_PLAN.md: every dossier verifies, citations
+The gates mirror docs/AI_AGENT.md: every dossier verifies, citations
 resolve, amounts are grounded, missing legs are disclosed, and adversarial
 snapshot text never produces a status-write recommendation or a leaked PAN.
 """
