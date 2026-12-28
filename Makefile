@@ -1,4 +1,4 @@
-.PHONY: help up down wait install lock clean format lint typecheck test coverage integration bench accuracy regression regression-full pipeline notebook agent-workspace
+.PHONY: help up down wait install lock clean format lint typecheck test coverage integration bench accuracy regression regression-full pipeline notebook agent-workspace agent-eval
 
 DATE ?= $(shell python -c "import datetime;print(datetime.date.today())")
 
@@ -17,6 +17,7 @@ help:
 	@echo "bench           - full real-data bench (mix + kafka/pandera/iceberg/pyspark)"
 	@echo "pipeline        - run daily recon (DATE=YYYY-MM-DD, default today)"
 	@echo "agent-workspace - read-only investigator workspace on 127.0.0.1:8765"
+	@echo "agent-eval      - golden and red-team gates for the investigator composer"
 	@echo "clean           - remove pycache/pyc (portable, no Unix find)"
 
 accuracy:
@@ -38,6 +39,9 @@ pipeline:
 
 agent-workspace:
 	python -m src.agent workspace --data tests/fixtures/recon_cases.yaml --port 8765
+
+agent-eval:
+	python -m src.agent eval
 
 notebook:
 	jupyter lab --notebook-dir=notebooks
