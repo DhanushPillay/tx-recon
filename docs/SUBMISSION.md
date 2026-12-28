@@ -71,6 +71,12 @@ mirrors this — it writes the audit row, never silently changes a status.
   `docs/REAL_DATA.md`; only aggregate counts are published for real data.
 - CI: unit + integration suites, 90% coverage floor, `pip-audit`, secret
   scanning.
+- AI investigator agent (local Python): read-only workspace
+  (`make agent-workspace`), verifier-gated dossiers with deterministic
+  fallback, deterministic review priority, and feature-flagged maker-checker
+  proposals. The LLM composer was live-tested against Groq with all eval
+  safety gates passing (45/45 verified; most cases fell back on provider
+  HTTP 429 rate limits). Details and limitations: `docs/AI_AGENT.md`.
 
 ## Demo (live console)
 
@@ -102,3 +108,33 @@ dart bin/main.dart --mode development --apply-migrations
 
 Starter-tier Serverpod Cloud sleeps after ~5 minutes idle and takes 4-6s to
 wake; the first request after idle is slow, not broken.
+
+<!-- expansion-2026-docs -->
+## Demo flow
+
+```mermaid
+%%{init: {"look": "classic", "layout": "dagre", "flowchart": {"curve": "basis", "nodeSpacing": 40, "rankSpacing": 55, "padding": 12, "useMaxWidth": true}}}%%
+  accTitle: Submission demo flow
+  accDescr: Lakehouse proves scale locally while the console shows the same logic on synthetic seed data
+flowchart LR
+    LAKE["Lakehouse locally<br/>12.6M rows, 87.97 percent"] --> EVID["Evidence<br/>BENCHMARKS + REAL_DATA"]
+    CONS["Flutter console<br/>synthetic seed"] --> DASH["Dashboard<br/>KPIs live"]
+    DASH --> EXC["Exceptions<br/>maker-checker approve"]
+    EXC --> PRI["Review priority<br/>deterministic ranking"]
+    PRI --> DEMO["Demo recon<br/>paste a settlement CSV"]
+```
+
+### Talking points that survive questions
+
+- The console never runs the pipeline. It displays a synthetic seed and
+  re-runs the same fee math in Dart, parity-pinned to the Python engine.
+  Row-level upstream data stays out of every published artifact.
+- Maker-checker in the console writes an audit log row only; it never
+  changes a transaction status. That mirrors the lakehouse rule: humans
+  approve, code reconciles, and the two never share a write path.
+- Worked example for judges: Rs.1000 (100000 paise) at 2% MDR plus 18% GST
+  on the fee nets 97640 paise. One formula, integer paise, both languages.
+- The hosted console is on the Serverpod starter plan and scales to zero:
+  warm it once before a live demo so the first request is not a 4-6s wake.
+- The agent evidence bullet is new: verifier-gated dossiers, 45/45 verified
+  under live Groq evaluation, with HTTP 429 fallbacks stated openly.
