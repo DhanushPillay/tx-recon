@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import src.agent.workspace as workspace
+from src.agent.llm import ComposeOutcome, LlmConfig
 from src.agent.snapshot import load_snapshot
 from src.agent.workspace import case_list, make_server, workspace_summary
 
@@ -256,5 +257,33 @@ def test_make_server_variants():
     from_snapshot = make_server(port=0, snapshot=snapshot)
     try:
         assert from_snapshot.tools.snapshot is snapshot
+        assert from_snapshot.llm_config is None
     finally:
         from_snapshot.server_close()
+
+    config = LlmConfig(base_url="http://x/v1", model="m")
+    with_llm = make_server(port=0, snapshot=snapshot, llm_config=config)
+    try:
+        assert with_llm.llm_config is config
+    finally:
+        with_llm.server_close()
+
+
+def test_case_detail_uses_llm_composer_when_configured(live_server, monkeypatch):
+    calls = {}
+    baseline = workspace.investigate_case(live_server.tools, "a_cc")
+
+    def fake_investigate(tools, txn_id, config=None, client=None):
+        calls["txn"] = txn_id
+        calls["config"] = config
+        calls["client"] = client
+        return ComposeOutcome(investigation=baseline, tokens=9, used_llm=True)
+
+    monkeypatch.setattr(workspace, "investigate_with_composer", fake_investigate)
+    live_server.llm_config = LlmConfig(base_url="http://x/v1", model="m")
+    status, _headers, body = _json(live_server, "GET", "/api/cases/a_cc")
+    assert status == 200
+    assert body["case"]["txn_id"] == "a_cc"
+    assert calls["txn"] == "a_cc"
+    assert calls["config"] is live_server.llm_config
+    assert calls["client"] is None
