@@ -164,6 +164,10 @@ class AboutScreen extends StatelessWidget {
                     'points, with the reasons shown.',
                   ),
                   _Bullet(
+                    'Benchmarks — the measured pipeline numbers drawn as '
+                    'bars, with an honest note on what they cannot prove.',
+                  ),
+                  _Bullet(
                     'All data here is synthetic seed data generated for '
                     'demonstration — no production or third-party records.',
                   ),
