@@ -1,7 +1,7 @@
 # tx-recon console — Serverpod Cloud deploy runbook
 
-Live URL: TODO-AFTER-DEPLOY (`https://<id>.serverpod.space/`)
-API URL: TODO-AFTER-DEPLOY (`https://<id>.api.serverpod.space/`)
+Live URL: https://tx-recon.serverpod.space/
+API URL: https://tx-recon.api.serverpod.space/
 Trial/project created: TODO (a Starter trial lasts one month, then the
 project suspends unless billing is set up — create it so the trial covers
 judging, or add billing at $5/month).
