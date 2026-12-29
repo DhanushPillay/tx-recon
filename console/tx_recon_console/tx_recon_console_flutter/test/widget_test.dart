@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tx_recon_console/client.dart';
 import 'package:tx_recon_console/format.dart';
+import 'package:tx_recon_console/screens/about_screen.dart';
 import 'package:tx_recon_console/screens/dashboard_screen.dart';
 import 'package:tx_recon_console/screens/demo_screen.dart';
 import 'package:tx_recon_console/screens/exceptions_screen.dart';
@@ -481,5 +482,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(summaryCalls, 2);
     expect(find.text('75.0%'), findsOneWidget);
+  });
+
+  testWidgets('about screen explains the project and links to source', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const AboutScreen()));
+    await tester.pump();
+    expect(find.text('About tx-recon'), findsOneWidget);
+    expect(find.text('The problem'), findsOneWidget);
+    expect(find.text('How a payment gets reconciled'), findsOneWidget);
+    expect(
+      find.text('https://github.com/DhanushPillay/tx-recon'),
+      findsOneWidget,
+    );
+    // Sections below the fold exist in the scroll view without pumping them
+    // into view; scroll to the last card to prove the page is complete.
+    await tester.scrollUntilVisible(
+      find.text('Honest limits'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Honest limits'), findsOneWidget);
   });
 }
