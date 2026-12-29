@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tx_recon_console/client.dart';
 import 'package:tx_recon_console/format.dart';
 import 'package:tx_recon_console/screens/about_screen.dart';
+import 'package:tx_recon_console/screens/benchmarks_screen.dart';
 import 'package:tx_recon_console/screens/dashboard_screen.dart';
 import 'package:tx_recon_console/screens/demo_screen.dart';
 import 'package:tx_recon_console/screens/exceptions_screen.dart';
@@ -504,5 +505,21 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Honest limits'), findsOneWidget);
+  });
+
+  testWidgets('benchmarks screen shows diagrams and key numbers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const BenchmarksScreen()));
+    await tester.pump();
+    expect(find.text('Benchmarks'), findsOneWidget);
+    expect(find.text('87.97%'), findsOneWidget);
+    expect(find.text('224,237 msgs/s'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Iceberg MERGE time at 50% updates'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Iceberg MERGE time at 50% updates'), findsOneWidget);
   });
 }
