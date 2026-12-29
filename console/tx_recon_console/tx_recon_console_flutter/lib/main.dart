@@ -4,6 +4,7 @@ import 'package:tx_recon_console_client/tx_recon_console_client.dart';
 
 import 'client.dart';
 import 'screens/about_screen.dart';
+import 'screens/benchmarks_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/demo_screen.dart';
 import 'screens/exceptions_screen.dart';
@@ -31,7 +32,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Five destinations: sidebar on desktop, bottom bar on phones.
+/// Six destinations: sidebar on desktop, bottom bar on phones.
 class ConsoleShell extends StatefulWidget {
   const ConsoleShell({super.key});
 
@@ -79,6 +80,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
         load: () => client.agent.priority(limit: 25),
       ),
       const AboutScreen(),
+      const BenchmarksScreen(),
     ];
   }
 
@@ -130,6 +132,11 @@ class _ConsoleShellState extends State<ConsoleShell> {
                 icon: Icon(Icons.info_outline),
                 selectedIcon: Icon(Icons.info),
                 label: 'About',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart_outlined),
+                selectedIcon: Icon(Icons.bar_chart),
+                label: 'Benchmarks',
               ),
             ],
           ),
@@ -234,6 +241,13 @@ class _Sidebar extends StatelessWidget {
             label: 'About this project',
             selected: selectedIndex == 4,
             onTap: () => onSelect(4),
+          ),
+          const SizedBox(height: 4),
+          _SidebarItem(
+            icon: Icons.bar_chart_outlined,
+            label: 'Benchmarks',
+            selected: selectedIndex == 5,
+            onTap: () => onSelect(5),
           ),
           const Spacer(),
           const Padding(
