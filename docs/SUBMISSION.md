@@ -5,7 +5,7 @@ whether the money a gateway says it collected, the payout a provider says it
 settled, and the credit a bank statement shows actually agree — in integer
 paise, with the fee math checked to the paisa.
 
-- Live console (Serverpod Cloud): TODO-URL-AFTER-DEPLOY
+- Live console (Serverpod Cloud): https://tx-recon.serverpod.space/
 - Repository: this repo (`console/` holds the deployed app)
 
 ## What runs where
