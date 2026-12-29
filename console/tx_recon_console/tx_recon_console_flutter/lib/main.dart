@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tx_recon_console_client/tx_recon_console_client.dart';
 
 import 'client.dart';
+import 'screens/about_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/demo_screen.dart';
 import 'screens/exceptions_screen.dart';
@@ -30,7 +31,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Four destinations: sidebar on desktop, bottom bar on phones.
+/// Five destinations: sidebar on desktop, bottom bar on phones.
 class ConsoleShell extends StatefulWidget {
   const ConsoleShell({super.key});
 
@@ -77,6 +78,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
       PriorityScreen(
         load: () => client.agent.priority(limit: 25),
       ),
+      const AboutScreen(),
     ];
   }
 
@@ -123,6 +125,11 @@ class _ConsoleShellState extends State<ConsoleShell> {
                 icon: Icon(Icons.low_priority_outlined),
                 selectedIcon: Icon(Icons.low_priority),
                 label: 'Priority',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.info_outline),
+                selectedIcon: Icon(Icons.info),
+                label: 'About',
               ),
             ],
           ),
@@ -220,6 +227,13 @@ class _Sidebar extends StatelessWidget {
             label: 'Review priority',
             selected: selectedIndex == 3,
             onTap: () => onSelect(3),
+          ),
+          const SizedBox(height: 4),
+          _SidebarItem(
+            icon: Icons.info_outline,
+            label: 'About this project',
+            selected: selectedIndex == 4,
+            onTap: () => onSelect(4),
           ),
           const Spacer(),
           const Padding(
